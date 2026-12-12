@@ -1,0 +1,24 @@
+{
+  "name": "midnight-exchange",
+  "version": "0.1.0",
+  "description": "A voice-first NPC: a night-shift switchboard operator who remembers every caller. Twilio Voice AI Hackathon, Track 2.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "tsx --env-file=.env src/server.ts",
+    "chat": "tsx --env-file=.env scripts/chat.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.40.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.12",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
