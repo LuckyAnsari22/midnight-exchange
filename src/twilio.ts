@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { config } from "./config.ts";
+import { RESIDENTS, type PersonaId } from "./residents.ts";
 
 /** Validate X-Twilio-Signature so strangers can't trigger paid calls against our webhook. */
 export function validSignature(token: string | undefined, url: string, params: Record<string, string>, header: string | undefined): boolean {
@@ -13,9 +14,12 @@ export function validSignature(token: string | undefined, url: string, params: R
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-export function relayTwiml(): string {
-  const attrs = {
+export function relayTwiml(persona: PersonaId = "dot", elapsed = 0, seg = 0): string {
+  const r = RESIDENTS[persona];
+  const attrs: Record<string, string> = {
     url: `wss://${config.publicHost}/relay`,
+    ttsProvider: r.tts.provider,
+    ...(r.tts.voice ? { voice: r.tts.voice } : {}),
     transcriptionProvider: "Deepgram",
     interruptible: "speech",
     interruptSensitivity: "medium",
@@ -23,10 +27,13 @@ export function relayTwiml(): string {
     echoPromptFiltering: "true",
     profanityFilter: "false",       // default is true; it would asterisk Dot's swearing
     applicationReconnect: "true",   // default is false
+    dtmfDetection: "true",
     events: "tokens-played",
   };
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><ConversationRelay ${a}/></Connect></Response>`;
+  const p = (n: string, v: string | number) => `<Parameter name="${n}" value="${esc(String(v))}"/>`;
+  // action: when the relay session ends, Twilio requests /handoff with HandoffData (unverified live).
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Connect action="https://${config.publicHost}/handoff"><ConversationRelay ${a}>${p("persona", persona)}${p("elapsed", elapsed)}${p("seg", seg)}</ConversationRelay></Connect></Response>`;
 }
 
 export function sayAndHangup(text: string): string {

@@ -13,10 +13,11 @@ export function admit(store: Store, callerId: string, now = new Date()): Verdict
   return { ok: true };
 }
 
-export function recordCall(store: Store, callerId: string, seconds: number, now = new Date()) {
+/** `newCall` is false for later segments of a patched-through call, so one call counts once per caller. */
+export function recordCall(store: Store, callerId: string, seconds: number, newCall = true, now = new Date()) {
   const u = (store.db.world.usage[day(now)] ??= { minutes: 0, perCaller: {} });
   u.minutes += seconds / 60;
-  u.perCaller[callerId] = (u.perCaller[callerId] ?? 0) + 1;
+  if (newCall) u.perCaller[callerId] = (u.perCaller[callerId] ?? 0) + 1;
   store.save();
 }
 
