@@ -18,11 +18,14 @@ export interface Caller {
   unlocks: string[];
   lastCallAt: string | null;
   summary: string;
+  cluesFound: string[];
+  ending: string | null;
+  lastResident: string | null;
 }
 
 export interface Rumour { id: string; text: string; from: string; heardBy: string[] }
 
-export interface World { rumours: Rumour[]; usage: Record<string, { minutes: number; perCaller: Record<string, number> }> }
+export interface World { endings?: Record<string, number>; rumours: Rumour[]; usage: Record<string, { minutes: number; perCaller: Record<string, number> }> }
 
 export interface Db { callers: Record<string, Caller>; world: World }
 
@@ -32,6 +35,7 @@ export const hashCaller = (phone: string) =>
 export const newCaller = (id: string): Caller => ({
   id, callCount: 0, nameGiven: null, trust: 0.5, claims: [], promises: [],
   rumoursSeeded: [], rumoursHeard: [], unlocks: [], lastCallAt: null, summary: "",
+  cluesFound: [], ending: null, lastResident: null,
 });
 
 export class Store {
@@ -58,6 +62,16 @@ export class Store {
     c.claims.push(claim);
     this.save();
     return claim;
+  }
+  addClue(c: Caller, id: string): boolean {
+    if (c.cluesFound.includes(id)) return false;
+    c.cluesFound.push(id); this.save(); return true;
+  }
+  endCase(c: Caller, ending: string) {
+    c.ending = ending;
+    const w = (this.db.world.endings ??= {});
+    w[ending] = (w[ending] ?? 0) + 1;
+    this.save();
   }
   adjustTrust(c: Caller, delta: number) {
     c.trust = Math.min(1, Math.max(0, +(c.trust + delta).toFixed(3)));
