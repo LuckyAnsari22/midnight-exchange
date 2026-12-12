@@ -5,6 +5,7 @@ import { Store, type Caller } from "./state.ts";
 import { admit, recordCall, CLOSED_LINE } from "./guardrails.ts";
 import { buildSystem } from "./persona.ts";
 import { respond, type Msg } from "./llm.ts";
+import { summarize } from "./summary.ts";
 import { relayTwiml, sayAndHangup, validSignature } from "./twilio.ts";
 
 const store = new Store();
@@ -91,13 +92,12 @@ wss.on("connection", (ws: WebSocket) => {
     }
   });
 
-  ws.on("close", () => {
+  ws.on("close", async () => {
     clearTimeout(timer);
-    if (caller) {
-      recordCall(store, caller.id, (Date.now() - startedAt) / 1000);
-      caller.summary = `${history.length} turns on call ${caller.callCount}.`; // TODO: LLM-written summary
-      store.save();
-    }
+    if (!caller) return;
+    recordCall(store, caller.id, (Date.now() - startedAt) / 1000);
+    caller.summary = await summarize(history, caller.summary, caller.callCount);
+    store.save();
   });
 });
 
