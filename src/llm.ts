@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { config } from "./config.ts";
-import { toolDefs, runTool } from "./tools.ts";
+import { toolDefs, runTool, type SessionCtx } from "./tools.ts";
 import type { Caller, Store } from "./state.ts";
 
 const client = new Anthropic();
@@ -12,7 +12,7 @@ export type Msg = Anthropic.MessageParam;
  */
 export async function respond(opts: {
   system: string; history: Msg[]; store: Store; caller: Caller;
-  onText: (t: string) => void; signal?: AbortSignal;
+  ctx?: SessionCtx; onText: (t: string) => void; signal?: AbortSignal;
 }): Promise<Msg[]> {
   const out: Msg[] = [];
   for (let hop = 0; hop < 3; hop++) {
@@ -27,7 +27,7 @@ export async function respond(opts: {
     if (final.stop_reason !== "tool_use" || uses.length === 0) break;
     out.push({
       role: "user",
-      content: uses.map((u) => ({ type: "tool_result" as const, tool_use_id: u.id, content: runTool(opts.store, opts.caller, u.name, u.input) })),
+      content: uses.map((u) => ({ type: "tool_result" as const, tool_use_id: u.id, content: runTool(opts.store, opts.caller, u.name, u.input, opts.ctx) })),
     });
   }
   return out;

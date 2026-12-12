@@ -6,6 +6,8 @@ import { admit, recordCall, CLOSED_LINE } from "./guardrails.ts";
 import { buildSystem } from "./persona.ts";
 import { respond, type Msg } from "./llm.ts";
 import { summarize } from "./summary.ts";
+import { sendTelegram } from "./sms.ts";
+import type { SessionCtx } from "./tools.ts";
 import { relayTwiml, sayAndHangup, validSignature } from "./twilio.ts";
 
 const store = new Store();
@@ -42,6 +44,8 @@ wss.on("connection", (ws: WebSocket) => {
   let abort = new AbortController();
   let startedAt = Date.now();
   let timer: NodeJS.Timeout | undefined;
+  let phone: string | null = null; // raw number lives only in memory for this call, for the SMS
+  const ctx: SessionCtx = {};
 
   const say = (token: string, last = false) => ws.send(JSON.stringify({ type: "text", token, last }));
 
@@ -50,7 +54,7 @@ wss.on("connection", (ws: WebSocket) => {
     abort = new AbortController();
     history.push({ role: "user", content: userText });
     try {
-      const added = await respond({ system, history, store, caller, onText: (t) => say(t), signal: abort.signal });
+      const added = await respond({ system, history, store, caller, ctx, onText: (t) => say(t), signal: abort.signal });
       say("", true);
       history.push(...added);
     } catch (e: any) {
@@ -64,6 +68,7 @@ wss.on("connection", (ws: WebSocket) => {
     const m = JSON.parse(String(raw));
     switch (m.type) {
       case "setup": {
+        phone = m.from ?? null;
         caller = store.caller(m.from ?? "unknown");
         const returning = caller.callCount > 0;
         store.startCall(caller);
@@ -98,6 +103,7 @@ wss.on("connection", (ws: WebSocket) => {
     recordCall(store, caller.id, (Date.now() - startedAt) / 1000);
     caller.summary = await summarize(history, caller.summary, caller.callCount);
     store.save();
+    if (ctx.telegram && phone) await sendTelegram(phone, ctx.telegram);
   });
 });
 

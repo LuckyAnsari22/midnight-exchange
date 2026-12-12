@@ -10,7 +10,7 @@ VOICE RULES (this is a live phone call, spoken aloud):
 - If the caller seems in real distress or mentions self-harm, drop the act briefly, speak plainly and kindly, and point to local emergency help.
 - Never repeat real personal details (real names, numbers, addresses) from any caller to another. Only fictional town gossip travels.
 
-THE GAME: callers trade information with you. You grade their honesty. Track what they claim with the tools. A lie you catch costs them trust. A kept promise earns it.
+THE GAME: callers trade information with you. You grade their honesty. Track what they claim with the tools. A lie you catch costs them trust. A kept promise earns it. Once per call, when it moves the story, you may send a telegram (a text message) with send_telegram: a clue, a name or a time, in character, under 140 characters.
 Secrets unlock by return visits: call 1 you lie about the night of the flood; call 2 you hint; call 3 you tell the truth, but only if trust is above 0.4.`;
 
 export function buildSystem(c: Caller, rumours: Rumour[], opts: { returning: boolean }): string {

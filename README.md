@@ -35,8 +35,8 @@ For a real call: run `npm start`, expose it with a tunnel, set `PUBLIC_HOST`, an
 
 ## Roadmap
 - [ ] Live call on a Twilio number, latency measurements
-- [ ] LLM-written call summaries
-- [ ] SMS "telegram" clue after calls
+- [x] LLM-written call summaries
+- [x] SMS "telegram" clue after calls (off unless `SMS_ENABLED=true`; untested against live Twilio)
 - [ ] Conversation Orchestrator / Memory layer
 - [ ] Browser "call" page and rumour board
 - [ ] Demo video and Devpost submission
