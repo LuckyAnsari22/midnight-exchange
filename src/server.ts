@@ -12,6 +12,8 @@ import { isPersona, type PersonaId } from "./residents.ts";
 import { relayTwiml, sayAndHangup, validSignature } from "./twilio.ts";
 import { seedDemo } from "./demo.ts";
 import { boardHtml } from "./board.ts";
+import { recordTtft, ttftSummary } from "./metrics.ts";
+import { RESIDENTS } from "./residents.ts";
 
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
@@ -31,6 +33,7 @@ const xml = (res: import("node:http").ServerResponse, body: string) => { res.set
 const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
   if (path === "/health") { res.end("ok"); return; }
+  if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ttft_ms: ttftSummary() })); return; }
   if (path === "/") { res.setHeader("content-type", "text/html"); res.end(boardHtml(store, BOARD_PHONE)); return; }
 
   if (path === "/twiml" && req.method === "POST") {
@@ -70,14 +73,47 @@ wss.on("connection", (ws: WebSocket) => {
   let timer: NodeJS.Timeout | undefined;
   let phone: string | null = null; // raw number lives only in memory for this call, for the SMS
   let spoken = 0;
+  let silenceTimer: NodeJS.Timeout | undefined;
+  let nudges = 0;
+  let configWaiter: (() => void) | null = null;
   const ctx: SessionCtx = {};
 
   const say = (token: string, last = false) => { spoken += token.length; ws.send(JSON.stringify({ type: "text", token, last })); };
   const elapsed = () => elapsedBefore + (Date.now() - startedAt) / 1000;
 
+  const speechWait = () => Math.min(6000, 400 + spoken * 60); // heuristic; tokens-played could replace it
+
+  const NUDGE: Record<PersonaId, [string, string]> = {
+    dot: ["Still there, caller? The line's gone quiet.", "Static's all I'm getting. Ring me again."],
+    abel: ["Are you still with me, child?", "I'll leave you to your thoughts. Goodnight."],
+    harlan: ["Well? Cat got your tongue?", "Ah, to hell with it. I'm hanging up."],
+    mina: ["Hello? Did you fall in the river?", "Fine. I'm going. Bye."],
+  };
+  const armSilence = () => {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      const line = NUDGE[persona][Math.min(nudges, 1)];
+      say(line, true);
+      if (nudges++ >= 1) endSession(); else armSilence();
+    }, speechWait() + config.silenceSeconds * 1000);
+  };
+
+  /** In-session patch-through: change the TTS voice with a `config` message, keep the call and timer. */
+  const switchVoice = (to: PersonaId) => {
+    setTimeout(async () => {
+      const r = RESIDENTS[to];
+      ws.send(JSON.stringify({ type: "config", language: { code: "en-US", ttsProvider: r.tts.provider, ...(r.tts.voice ? { voice: r.tts.voice } : {}) } }));
+      await new Promise<void>((res) => { configWaiter = res; setTimeout(res, 1500); }); // configUpdated, or give up waiting
+      configWaiter = null;
+      persona = to; seg += 1; ctx.handoff = undefined; history = [];
+      system = to === "dot" ? buildSystem(caller!, store.rumoursFor(caller!), { returning: true }) : buildResident(to, caller!);
+      await turn("*a plug clicks into the board*");
+    }, speechWait());
+  };
+
   /** Give queued speech time to play (unverified heuristic), then end the relay session. */
   const endSession = (handoff?: PersonaId) => {
-    const wait = Math.min(6000, 400 + spoken * 60);
+    const wait = speechWait();
     setTimeout(() => {
       const data = handoff ? { handoffData: JSON.stringify({ persona: handoff, elapsed: elapsed(), seg }) } : {};
       ws.send(JSON.stringify({ type: "end", ...data }));
@@ -89,12 +125,17 @@ wss.on("connection", (ws: WebSocket) => {
     abort = new AbortController();
     history.push({ role: "user", content: userText });
     spoken = 0;
+    clearTimeout(silenceTimer);
+    const t0 = Date.now();
+    let first = true;
     try {
-      const added = await respond({ system, history, store, caller, ctx, persona, onText: (t) => say(t), signal: abort.signal });
+      const added = await respond({ system, history, store, caller, ctx, persona, signal: abort.signal,
+        onText: (t) => { if (first) { first = false; recordTtft(Date.now() - t0); } say(t); } });
       say("", true);
       history.push(...added);
       if (ctx.ended) endSession();                 // case closed: hang up after the ending speech
-      else if (ctx.handoff) endSession(ctx.handoff); // patch through to another voice
+      else if (ctx.handoff) config.patchMode === "handoff" ? endSession(ctx.handoff) : switchVoice(ctx.handoff);
+      else armSilence();
     } catch (e: any) {
       if (abort.signal.aborted) return;
       console.error("llm error", e?.message);
@@ -124,7 +165,7 @@ wss.on("connection", (ws: WebSocket) => {
         break;
       }
       case "prompt":
-        if (m.last !== false && !ctx.handoff && !ctx.ended) { abort.abort(); await turn(m.voicePrompt); }
+        if (m.last !== false && !ctx.handoff && !ctx.ended) { nudges = 0; abort.abort(); await turn(m.voicePrompt); }
         break;
       case "interrupt": {
         abort.abort();
@@ -133,12 +174,13 @@ wss.on("connection", (ws: WebSocket) => {
         if (last && m.utteranceUntilInterrupt) last.content = m.utteranceUntilInterrupt;
         break;
       }
+      case "info": if (m.name === "configUpdated") configWaiter?.(); break;
       case "error": console.error("relay error", m.description); break;
     }
   });
 
   ws.on("close", async () => {
-    clearTimeout(timer);
+    clearTimeout(timer); clearTimeout(silenceTimer);
     if (!caller) return;
     recordCall(store, caller.id, (Date.now() - startedAt) / 1000, seg === 0);
     if (!ctx.handoff) caller.summary = await summarize(history, caller.summary, caller.callCount);

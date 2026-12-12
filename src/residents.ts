@@ -16,7 +16,7 @@ const v = (id: string, d?: string) => process.env[`VOICE_${id.toUpperCase()}`] ?
 export const RESIDENTS: Record<PersonaId, Resident> = {
   dot: {
     id: "dot", name: "Dot Marlowe", blurb: "the night operator", style: "dry, tired, warm underneath",
-    clue: null, tts: { provider: "ElevenLabs", voice: v("dot") },
+    clue: null, tts: { provider: "ElevenLabs", voice: v("dot", "UgBBYS2sOqTuMpoF3BR0") }, // documented default voice
   },
   abel: {
     id: "abel", name: "Father Abel", blurb: "the priest who stayed after the flood",

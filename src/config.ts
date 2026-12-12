@@ -8,5 +8,7 @@ export const config = {
   maxCallsPerCallerPerDay: num(process.env.MAX_CALLS_PER_CALLER_PER_DAY, 6),
   globalDailyMinutes: num(process.env.GLOBAL_DAILY_MINUTES, 120),
   hashSalt: process.env.CALLER_HASH_SALT ?? "dev-salt",
+  patchMode: (process.env.PATCH_MODE === "handoff" ? "handoff" : "config") as "config" | "handoff",
+  silenceSeconds: num(process.env.SILENCE_SECONDS, 12),
   dataFile: process.env.DATA_FILE ?? "data/state.json",
 };

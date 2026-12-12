@@ -28,7 +28,7 @@ export function relayTwiml(persona: PersonaId = "dot", elapsed = 0, seg = 0): st
     profanityFilter: "false",       // default is true; it would asterisk Dot's swearing
     applicationReconnect: "true",   // default is false
     dtmfDetection: "true",
-    events: "tokens-played",
+    events: "tokens-played config-updated",
   };
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
   const p = (n: string, v: string | number) => `<Parameter name="${n}" value="${esc(String(v))}"/>`;

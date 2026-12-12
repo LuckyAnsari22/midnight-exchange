@@ -19,16 +19,21 @@
 ## Status of risky assumptions
 | Assumption | Status |
 |---|---|
-| `end` message with `handoffData` plus `<Connect action>` re-enters TwiML with a new voice | Unverified, test first on a live call |
-| Google Chirp3-HD voice names other than Aoede | Unverified, override with `VOICE_<ID>` env vars |
-| Speech finishes playing before `end` (we wait ~60 ms per character) | Heuristic, replace with `tokens-played` |
-| Per-segment summaries (only the last segment is summarised) | Known gap |
+| `<Parameter>` values arrive in `setup.customParameters`; `setup.from` is the caller | Verified in Twilio's WebSocket message docs |
+| `end` with `handoffData` is passed to the `<Connect action>` URL | Verified in the docs (fallback mode, `PATCH_MODE=handoff`) |
+| A `config` message can change the TTS voice mid-session (default patch-through mode) | Schema and best-practices guide say so; **not yet run live** |
+| `interrupt.utteranceUntilInterrupt` for memory repair | Verified in the docs |
+| Google Chirp3-HD voice names other than Aoede | Unverified, override with `VOICE_<ID>` |
+| Speech has finished before we switch voice (~60 ms per character) | Heuristic. `tokens-played` message shape not checked |
+| Per-segment summaries in handoff mode | Known gap |
+| Silence handling is ours to build (Twilio sends no prompt for a silent caller) | Verified in docs; implemented with nudges |
 
 ## Roadmap
 - [x] Persona, memory ledger, shared rumours, guardrails
 - [x] LLM summaries, optional SMS telegram
 - [x] Goal, clues, accusation, endings
-- [x] Residents and patch-through handoff (text-tested only)
+- [x] Residents and in-session patch-through via `config` message, handoff fallback (not live-tested)
+- [x] Silence nudges, latency metrics at `/metrics`
 - [x] Demo mode and public case board
 - [ ] **Live call on a Twilio number; verify handoff, voices, barge-in**
 - [ ] Latency measurements and tuning
