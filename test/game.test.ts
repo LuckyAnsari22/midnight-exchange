@@ -20,3 +20,7 @@ test("unknown names are unproven, not an ending", () => {
   assert.equal(whoIs("the mailman"), null);
   assert.equal(judgeAccusation("the mailman", []).kind, "unproven");
 });
+
+test("a named resident wins over the word 'you'", () => {
+  assert.equal(whoIs("Father Abel, you did it"), "abel");
+});

@@ -10,7 +10,7 @@ export function transcriptOf(history: Msg[]): string {
       ? m.content
       : m.content.map((b) => (b.type === "text" ? b.text : "")).join("");
     const t = text.trim();
-    if (!t || t.startsWith("*the line clicks")) continue;
+    if (!t || t.startsWith("*")) continue;
     lines.push(`${m.role === "assistant" ? "Dot" : "Caller"}: ${t}`);
   }
   return lines.join("\n");

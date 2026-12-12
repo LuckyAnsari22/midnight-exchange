@@ -12,10 +12,10 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, " ");
 /** Map free speech ("it was you, Dot", "Father Abel") to a resident id, or null. */
 export function whoIs(text: string): string | null {
   const t = norm(text);
-  if (/\b(dot|operator|marlowe|you)\b/.test(t)) return "dot";
   if (/\b(abel|priest|father)\b/.test(t)) return "abel";
   if (/\b(harlan|keeper|old)\b/.test(t)) return "harlan";
   if (/\b(mina|girl|ferry)\b/.test(t)) return "mina";
+  if (/\b(dot|operator|marlowe|you)\b/.test(t)) return "dot";
   return null;
 }
 
