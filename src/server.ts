@@ -3,13 +3,10 @@ import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
 import { admit, CLOSED_LINE } from "./store/limits.ts";
-import { relayTwiml, sayAndHangup, hangup } from "./call/twiml.ts";
+import { relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { handleCall } from "./call/session.ts";
 import { ttftSummary } from "./metrics.ts";
-import { isPersona } from "./legacy/residents.ts";
-import { seedDemo } from "./legacy/demo.ts";
-import { boardHtml } from "./legacy/board.ts";
 
 const problems = productionProblems();
 if (problems.length) {
@@ -19,7 +16,6 @@ if (problems.length) {
 
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
-const BOARD_PHONE = process.env.PUBLIC_PHONE ?? "(set PUBLIC_PHONE)";
 
 const readForm = (req: IncomingMessage) =>
   new Promise<Record<string, string>>((res) => {
@@ -36,26 +32,13 @@ const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
   if (path === "/health") { res.end("ok"); return; }
   if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ttft_ms: ttftSummary() })); return; }
-  if (path === "/") { res.setHeader("content-type", "text/html"); res.end(boardHtml(store, BOARD_PHONE)); return; }
 
   if (path === "/twiml" && req.method === "POST") {
     const params = await readForm(req);
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     const caller = store.caller(params.From ?? "unknown");
-    if (new URL(req.url!, "http://x").searchParams.get("demo") === "1") seedDemo(store, caller);
     const verdict = admit(store, caller.id);
-    xml(res, verdict.ok ? relayTwiml("dot", 0, 0) : sayAndHangup(CLOSED_LINE));
-    return;
-  }
-
-  // Twilio requests this when a ConversationRelay session ends (our `end` message carries HandoffData).
-  if (path === "/handoff" && req.method === "POST") {
-    const params = await readForm(req);
-    if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
-    let h: any = {};
-    try { h = JSON.parse(params.HandoffData ?? "{}"); } catch { /* no handoff: hang up */ }
-    if (!isPersona(h.persona)) { xml(res, hangup()); return; }
-    xml(res, relayTwiml(h.persona, Number(h.elapsed) || 0, (Number(h.seg) || 0) + 1));
+    xml(res, verdict.ok ? relayTwiml() : sayAndHangup(CLOSED_LINE));
     return;
   }
   res.statusCode = 404; res.end();
@@ -71,4 +54,4 @@ http.on("upgrade", (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => handleCall(ws, store));
 });
 
-http.listen(config.port, () => console.log(`Midnight Exchange listening on :${config.port}`));
+http.listen(config.port, () => console.log(`One Line at a Time listening on :${config.port}`));

@@ -10,7 +10,9 @@ export const config = {
   maxCallsPerCallerPerDay: num(process.env.MAX_CALLS_PER_CALLER_PER_DAY, 6),
   globalDailyMinutes: num(process.env.GLOBAL_DAILY_MINUTES, 120),
   hashSalt: process.env.CALLER_HASH_SALT || DEV_SALT,
-  patchMode: (process.env.PATCH_MODE === "handoff" ? "handoff" : "config") as "config" | "handoff",
+  // ElevenLabs' default ConversationRelay voice, until Lucky picks one
+  ttsProvider: process.env.TTS_PROVIDER || "ElevenLabs",
+  voice: process.env.VOICE || "UgBBYS2sOqTuMpoF3BR0",
   silenceSeconds: num(process.env.SILENCE_SECONDS, 12),
   dataFile: process.env.DATA_FILE ?? "data/state.json",
 };

@@ -18,11 +18,3 @@ test("TwiML turns off the profanity filter and enables reconnect", () => {
   assert.match(x, /applicationReconnect="true"/);
   assert.match(x, /interruptible="speech"/);
 });
-
-test("residents get their own voice and the handoff action", () => {
-  const x = relayTwiml("abel", 42, 1);
-  assert.match(x, /ttsProvider="Google"/);
-  assert.match(x, /voice="en-US-Chirp3-HD-Charon"/);
-  assert.match(x, /action="https:\/\/[^"]+\/handoff"/);
-  assert.match(x, /name="elapsed" value="42"/);
-});
