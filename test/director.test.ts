@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDirector, type DirectorOptions } from "../src/call/director.ts";
-import { LINES } from "../src/content.ts";
+import { LINES, spoken } from "../src/content.ts";
+
+// Stand-in lines of about four seconds each, so these tests don't change when Lucky's words do.
+for (const key of Object.keys(LINES)) LINES[key] = { source: "TODO_LUCKY", text: `Line ${key} `.padEnd(65, "x") };
 
 /** A call on a fake clock. `log` is what the caller hears, in order. */
 function call(over: Partial<DirectorOptions> = {}) {
@@ -20,13 +23,13 @@ function call(over: Partial<DirectorOptions> = {}) {
   const say = async (words: string) => { await pass(15.5 / 2); d.words(words); await d.idle(); };
   return { d, log, screens, pass, say, time: () => t, ended: () => ended, heard: () => log.join(" | ") };
 }
-const has = (log: string[], key: string) => log.some((l) => l.includes(LINES[key].text.split("{")[0]));
+const has = (log: string[], key: string) => log.some((l) => l.includes(spoken(key, "stove")) || l.includes(spoken(key)));
 
 test("a completely silent caller hears the whole story and the whole song, under four minutes", async () => {
   const c = call();
   await c.pass(400);
   assert.equal(c.ended(), true);
-  assert.deepEqual(c.log.filter((l) => l.startsWith("[")), ["[murmurs]", "[drums]", "[bass]", "[melody]", "[song]"]);
+  assert.deepEqual(c.log.filter((l) => /^\[\w+\]$/.test(l)), ["[murmurs]", "[drums]", "[bass]", "[melody]", "[song]"]);
   for (const key of ["reached.still_there", "drift.admit", "song.thats_it", "remember.forgot", "goodbye.farewell"]) assert.ok(has(c.log, key), key);
   assert.ok(!has(c.log, "time_up"));
   assert.ok(c.time() < 240, `${c.time()}s`);
@@ -50,12 +53,12 @@ test("a line the caller cut off is said again before the story moves", async () 
   c.d.interrupted("Okay.");
   c.d.words("wait, what");
   assert.equal(c.d.state.beat, "reached");
-  assert.match(c.log.at(-1)!, /one small thing/);
+  assert.ok(has([c.log.at(-1)!], "reached.small_thing"));
 });
 
 test("cutting in just before the song never loses the song", async () => {
   const c = call();
-  for (let i = 0; i < 40 && c.d.state.beat !== "song"; i++) { await c.pass(1); if (c.d.state.beat !== "noise" || c.time() > 2) c.d.words("okay then"); }
+  for (let i = 0; i < 90 && c.d.state.beat !== "song"; i++) { await c.pass(1); if (c.d.state.beat !== "noise" || c.time() > 2) c.d.words("okay then"); }
   assert.equal(c.d.state.beat, "song");
   c.d.interrupted("Okay.");
   const before = c.log.filter((l) => l === "[song]").length;
@@ -100,5 +103,23 @@ test("Claude hears what was said, and its line comes before the fixed one", asyn
   c.d.words("hello"); await c.pass(4);
   c.d.words("I'm Sam"); await c.d.idle();
   assert.match(seen[0], /hello\|.*\|I'm Sam/);
-  assert.match(c.log.at(-1)!, /^Sam\. Good\. Can you hold/);
+  assert.equal(c.log.at(-1), `Sam. Good. ${spoken("reached.small_thing", "stove")}`);
+});
+
+test("a key press has no words to reply to, so Claude is not asked", async () => {
+  let asked = 0;
+  const c = call({ write: async () => { asked++; } });
+  c.d.words("hello"); await c.pass(4);
+  c.d.key(); await c.d.idle(); // nothing said since he spoke
+  assert.equal(asked, 0);
+  assert.ok(has(c.log, "reached.react"));
+});
+
+test("Claude is told the beat it is replying in, and the terminal sees all eight beats", async () => {
+  const requests: string[] = [], beats: string[] = []; const log: string[] = [];
+  const out = { say: (t: string) => log.push(t), play: () => {}, voice: () => {}, screen: () => {}, end: () => {}, beat: (b: string) => { beats.push(b); } };
+  const c = call({ out, write: async ({ request, onText }) => { requests.push(`${request.beat}.${request.line}`); onText("Okay."); } });
+  for (let i = 0; i < 60 && c.d.state.beat !== "goodbye"; i++) { await c.pass(8); c.d.words("the stove, I think"); await c.d.idle(); }
+  assert.deepEqual(requests, ["reached.react", "reached.react", "heard.react", "drift.react", "opinion.react"]);
+  assert.deepEqual(beats, ["noise", "reached", "heard", "drift", "opinion", "song", "remember", "goodbye"]);
 });

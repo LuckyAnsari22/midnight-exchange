@@ -3,10 +3,11 @@
  * (session.ts) and the terminal (scripts/chat.ts). It holds the caller's words only in memory.
  */
 import { initialState, step, type State } from "../game/beats.ts";
-import type { Clip, Effect, GameEvent, ScreenEvent } from "../game/events.ts";
+import type { Beat, Clip, Effect, GameEvent, ScreenEvent } from "../game/events.ts";
 import { listen } from "../game/listen.ts";
 import { script, SMALL_THINGS } from "../content.ts";
 import type { Msg } from "../character/llm.ts";
+import { isClaudeLine, type Request } from "../character/prompt.ts";
 
 export interface Output {
   /** `preemptible`: his next line replaces this one, instead of waiting for it. */
@@ -15,9 +16,11 @@ export interface Output {
   voice(voice: "racing" | "calm"): void;
   screen(event: ScreenEvent): void;
   end(): void;
+  /** The beat his next words belong to. Only the terminal shows it. */
+  beat?(beat: Beat): void;
 }
-/** Claude writes one line. `onText` gets it as it arrives. */
-export type Writer = (opts: { history: Msg[]; instruction: string; onText: (t: string) => void; signal: AbortSignal }) => Promise<void>;
+/** Claude writes one reply to what the caller just said. `onText` gets it as it arrives. */
+export type Writer = (opts: { history: Msg[]; request: Request; onText: (t: string) => void; signal: AbortSignal }) => Promise<void>;
 
 export interface DirectorOptions {
   out: Output;
@@ -31,7 +34,7 @@ export interface DirectorOptions {
 }
 
 type Cue = { startAt?: number; offset?: number } & (
-  | { type: "say"; text: string; claude?: string }
+  | { type: "say"; beat: Beat; text: string; claude?: Request }
   | Extract<Effect, { type: "play" | "set_voice" }>
 );
 type NoTime<T> = T extends unknown ? Omit<T, "at"> : never;
@@ -51,6 +54,7 @@ export function createDirector(o: DirectorOptions) {
   let lastSound = 0;                    // when the caller last made a sound
   let clip: { clip: Clip; endsAt: number } | null = null;
   let ending = false, ended = false;
+  let shown: Beat | null = null;
 
   const smallThing = () => SMALL_THINGS.find((t) => t.id === state.smallThing);
   const unheard = (c: Cue) => c.startAt === undefined || c.startAt > o.now();
@@ -70,14 +74,20 @@ export function createDirector(o: DirectorOptions) {
     };
     const close = () => { if (open) o.out.say("", true, preemptible); open = false; };
 
+    const show = (beat: Beat) => { if (o.out.beat && beat !== shown) { close(); shown = beat; o.out.beat(beat); } };
+    const answering = asked.at(-1)?.role === "user"; // after a key press there are no words to reply to
+
     for (const cue of next) {
+      if (cue.type === "say") show(cue.beat);
+      else if (cue.type === "play" && cue.clip === "murmurs") show("noise");
+      else if (cue.type === "play" && cue.clip === "song") show("song");
       if (cue.type === "say") {
         if (open) speak(" ");
         cue.startAt = Math.max(busyUntil, o.now()); cue.offset = turn.content.length;
-        if (cue.claude && o.write) {
+        if (cue.claude && o.write && answering) {
           const before = turn.content.length;
           try {
-            await o.write({ history: [...asked, turn], instruction: cue.claude, signal: mine.signal, onText: (t) => { if (!mine.signal.aborted) speak(t); } });
+            await o.write({ history: asked, request: cue.claude, signal: mine.signal, onText: (t) => { if (!mine.signal.aborted) speak(t); } });
           } catch (e: any) {
             if (!mine.signal.aborted) console.error("llm error", e?.status ?? e?.name); // never the message: it could quote the caller
           }
@@ -102,8 +112,8 @@ export function createDirector(o: DirectorOptions) {
   const toCue = (e: Effect): Cue[] => {
     if (e.type === "play" || e.type === "set_voice") return [{ ...e }];
     if (e.type !== "say") return [];
-    const { text, claude } = script(e.beat, e.line, e.smallThing);
-    return [{ type: "say", text, ...(claude ? { claude: claude + (e.length ? " Use at most ten words." : "") } : {}) }];
+    const { beat, line, length } = e;
+    return [{ type: "say", beat, text: script(beat, line, e.smallThing), ...(isClaudeLine(line) ? { claude: { beat, line, length } } : {}) }];
   };
 
   function apply(event: NoTime<GameEvent>) {
@@ -170,7 +180,7 @@ export function createDirector(o: DirectorOptions) {
       if (ended || writing) return;
       if (now - state.pausedFor >= o.limitSeconds && !state.paused && !ending) {
         ending = true; busyUntil = now; clip = null;
-        work = perform([{ type: "say", text: script(state.beat, "time_up").text }]);
+        work = perform([{ type: "say", beat: state.beat, text: script(state.beat, "time_up") }]);
         return;
       }
       if (clip && now >= clip.endsAt) { const done = clip.clip; clip = null; return apply({ type: "clip_finished", clip: done }); }

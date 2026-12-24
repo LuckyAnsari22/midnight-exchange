@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { listen } from "../src/game/listen.ts";
 import { initialState } from "../src/game/beats.ts";
-import { LINES, SMALL_THINGS, script } from "../src/content.ts";
 
 const at = (over = {}) => ({ ...initialState(), started: true, beat: "heard" as const, ...over });
 const kind = (words: string, over = {}) => { const e = listen(words, at(over), ["stove"]); return "aboutAi" in e ? "ai" : e.type; };
@@ -31,11 +30,4 @@ test("after distress only a clear request restarts the game", () => {
   const wants = (w: string) => { const e = listen(w, at({ paused: true }), []); return e.type === "caller_spoke" && !!e.wantsGame; };
   for (const w of ["back to the song", "okay, let's keep going", "can we finish the song?"]) assert.equal(wants(w), true, w);
   for (const w of ["thank you", "I don't want to play the game", "okay", "stop the song"]) assert.equal(wants(w), false, w);
-});
-
-test("every line has text and an honest source", () => {
-  const all = [...Object.values(LINES), ...SMALL_THINGS];
-  for (const l of all) { assert.ok(l.text); assert.ok(["MY_WORDS", "TODO_LUCKY"].includes(l.source)); }
-  assert.ok(SMALL_THINGS.length >= 2, "a returning caller needs a different one");
-  assert.equal(script("remember", "remembered", "stove").text, "Yes. Switch off the stove. You kept it for me.");
 });

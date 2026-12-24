@@ -1,5 +1,4 @@
 [
-  { "id": "stove", "source": "TODO_LUCKY", "text": "switch off the stove", "listenFor": ["stove", "gas", "cooker"] },
-  { "id": "window", "source": "TODO_LUCKY", "text": "close the window", "listenFor": ["window"] },
-  { "id": "charger", "source": "TODO_LUCKY", "text": "charge my phone", "listenFor": ["charge", "charger", "charging", "battery", "phone"] }
+  { "id": "stove", "source": "TODO_LUCKY", "text": "switch off the stove", "question": "The plan has “switch off the stove”. Is that one you have really forgotten?", "listenFor": ["stove", "gas", "cooker"] },
+  { "id": "second", "source": "TODO_LUCKY", "text": "", "question": "What is another small thing you keep forgetting?", "listenFor": [] }
 ]
