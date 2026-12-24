@@ -32,7 +32,7 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 
 ## Right now
 
-Midnight Exchange is gone. A placeholder character answers and chats, but there are no beats, song or screen yet. His fixed lines in `src/` are placeholders too (`TODO_LUCKY`). Nothing has run on a live call, and `docs/SAFETY.md` must be finished before the number is public.
+Midnight Exchange is gone. A placeholder character answers and chats. The beat rules exist in `src/game/beats.ts` but are not connected to calls, and there is no song or screen yet. His fixed lines in `src/` are placeholders too (`TODO_LUCKY`). Nothing has run on a live call, and `docs/SAFETY.md` must be finished before the number is public.
 
 ## Commands
 
