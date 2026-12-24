@@ -1,27 +1,49 @@
 # Screen events
 
-**Draft. Nothing sends these yet.** One-way messages from our server to the pixel screen. The call never waits for a screen.
+One-way messages from our server to the pixel screen. `src/game/beats.ts` creates them. **Nothing sends them to a browser yet.** The call never waits for a screen.
 
 ## Privacy
 
-Events never carry what a caller says, their name, number, hashed number or Twilio call id. Anything not listed here must not be sent.
+No caller words, ever. Also never their name, number, hashed number, Twilio id, the small thing, or whether they remembered it. The screen is not told about distress, silence, or why a call ended. A test checks that events contain only the fields below.
 
-## Events
+## Every event
 
-| `type` | Other fields | Screen shows |
+| Field | Type | Meaning |
 |---|---|---|
-| `call_started` | none | Forty lamps lit |
-| `beat` | `beat`: `noise`, `reached`, `heard`, `drift`, `opinion`, `song`, `remember` or `goodbye` | The current beat |
-| `lamps` | `lit`: 0 to 40 | That many lamps. 1 once the caller is heard |
-| `piece` | `piece`: `drums`, `bass` or `melody` | That sound bar fills |
-| `call_ended` | none | Resting screen |
+| `v` | number | Version of this contract, now `1`. A screen ignores versions it doesn't know |
+| `call` | string | Random code made for this call. Never derived from the caller or Twilio |
+| `seq` | number | 0, 1, 2 and so on within a call. A gap means the screen missed something |
+| `type` | string | One of the types below |
 
 ```json
-{ "type": "piece", "piece": "drums" }
+{ "v": 1, "call": "k3f9", "seq": 5, "type": "piece", "piece": "drums" }
 ```
+
+## Types
+
+| `type` | Extra field | When | Screen shows |
+|---|---|---|---|
+| `ring` | | The call starts | The phone rings |
+| `lamps` | `lit`: 0 to 40 | The noise changes: 40 at the start, 1 when he is reached, 8 when he drifts, 1 when he admits it | That many lamps lit |
+| `reached` | | The noise ends | He looks up |
+| `drift` | | His mind wanders | He looks away |
+| `piece` | `piece`: `drums`, `bass` or `melody` | A piece is won | That sound bar fills |
+| `song` | | The whole tune starts | All three bars play |
+| `remember` | | He asks about the small thing | He waits |
+| `goodbye` | | The farewell, or the caller hung up | Resting screen |
+
+## Order
+
+A full call sends:
+
+`ring`, `lamps` 40, `reached`, `lamps` 1, `piece` drums, `drift`, `lamps` 8, `lamps` 1, `piece` bass, `piece` melody, `song`, `remember`, `goodbye`
+
+- A caller can hang up at any point, so `goodbye` can follow anything.
+- When a call runs very late, the missing pieces arrive together just before `song`.
+- There may be no `goodbye` if our server stops, so a screen should rest after five quiet minutes.
 
 ## To decide
 
-- How a screen follows one call when several run at once, without exposing a caller.
+- How a screen picks which call to follow when several run at once.
 - Server-sent events or WebSocket. Server-sent events fit one-way data and need no new dependency.
 - What a screen receives if it joins mid-call.
