@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { validSignature, relayTwiml } from "../src/twilio.ts";
+import { validSignature } from "../src/call/signature.ts";
+import { relayTwiml } from "../src/call/twiml.ts";
 
 test("accepts a correct Twilio signature and rejects a wrong one", () => {
   const url = "https://x.example/twiml", params = { From: "+1555", CallSid: "CA1" };
@@ -16,12 +17,4 @@ test("TwiML turns off the profanity filter and enables reconnect", () => {
   assert.match(x, /profanityFilter="false"/);
   assert.match(x, /applicationReconnect="true"/);
   assert.match(x, /interruptible="speech"/);
-});
-
-test("residents get their own voice and the handoff action", () => {
-  const x = relayTwiml("abel", 42, 1);
-  assert.match(x, /ttsProvider="Google"/);
-  assert.match(x, /voice="en-US-Chirp3-HD-Charon"/);
-  assert.match(x, /action="https:\/\/[^"]+\/handoff"/);
-  assert.match(x, /name="elapsed" value="42"/);
 });

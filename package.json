@@ -1,7 +1,7 @@
 {
-  "name": "midnight-exchange",
+  "name": "one-line-at-a-time",
   "version": "0.1.0",
-  "description": "A voice-first NPC: a night-shift switchboard operator who remembers every caller. Twilio Voice AI Hackathon, Track 2.",
+  "description": "A phone call with a character whose head is too crowded to listen. Twilio Voice AI Hackathon, Track 2.",
   "license": "MIT",
   "type": "module",
   "scripts": {

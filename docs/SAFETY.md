@@ -1,0 +1,25 @@
+# Safety
+
+**Draft. Not built, and the wording has not been checked against mental health guidance.** Prompt 7 in [PLAN.md](PLAN.md) covers that work. Do not open the line to the public before it is done.
+
+## Rules
+
+1. Safety beats story. If a caller sounds truly distressed, he drops the act, speaks plainly, and the game stops.
+2. He never diagnoses, treats, or claims the game helps with anxiety.
+3. He never says he is a person when asked.
+4. We do not save, log or show what the caller said, including in a distress case.
+5. Murmurs are ordinary phone and errand chatter, never a voice telling anyone what to do.
+
+## Helplines
+
+| Country | Line | Status |
+|---|---|---|
+| India | Tele MANAS, 14416, free, 24 hours | From the plan. Recheck on the official site before launch |
+| US | TODO | Not verified. Do not ship without it |
+
+## Still to write
+
+- [ ] The plain words he says when he drops the act
+- [ ] What to say when we don't know the caller's country
+- [ ] Ten test calls, including callers who are only joking
+- [ ] How `src/safety/distress.ts` decides, and what happens when it is unsure

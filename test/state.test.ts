@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Store } from "../src/state.ts";
+import { Store, cleanDb } from "../src/store/store.ts";
 
 test("same phone maps to the same caller and stores no raw number", () => {
   const s = new Store(null);
@@ -10,21 +10,11 @@ test("same phone maps to the same caller and stores no raw number", () => {
   assert.ok(!JSON.stringify(s.db).includes("5551234567"));
 });
 
-test("trust is clamped to 0..1", () => {
-  const s = new Store(null);
-  const c = s.caller("+1");
-  s.adjustTrust(c, 5);
-  assert.equal(c.trust, 1);
-  s.adjustTrust(c, -5);
-  assert.equal(c.trust, 0);
-});
-
-test("rumours pass between callers but never back to their source", () => {
-  const s = new Store(null);
-  const a = s.caller("+1"), b = s.caller("+2");
-  const r = s.seedRumour(a, "the lamp burned blue");
-  assert.equal(s.rumoursFor(a).length, 0);
-  assert.equal(s.rumoursFor(b)[0]?.id, r.id);
-  s.markHeard(b, r);
-  assert.equal(s.rumoursFor(b).length, 0);
+test("loading an old Midnight Exchange file drops everything callers said", () => {
+  const usage = { "2026-12-24": { minutes: 2, perCaller: { abc: 1 } } };
+  const db = cleanDb({
+    callers: { abc: { id: "abc", callCount: 3, nameGiven: "Sam", trust: 0.5, claims: [{ text: "private" }], summary: "private", lastCallAt: "2026-12-24T10:00:00.000Z" } },
+    world: { rumours: [{ text: "private" }], endings: {}, usage },
+  });
+  assert.deepEqual(db, { callers: { abc: { id: "abc", callCount: 3, lastCallDate: "2026-12-24" } }, usage });
 });
