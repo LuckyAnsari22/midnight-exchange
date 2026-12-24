@@ -2,6 +2,7 @@
 Decisions made since:
 - 2026-12-25: eight beats, not five (noise, reached, heard, drift, opinion, song, remember, goodbye).
 - 2026-12-25: save both the tape id and the song progress (see CLAUDE.md rule 3).
+- 2026-12-25: a tape is the caller's copy of the song. Its id stands for the song they rebuilt and contains no caller words.
 -->
 # One Line at a Time: verdict and research prompts
 

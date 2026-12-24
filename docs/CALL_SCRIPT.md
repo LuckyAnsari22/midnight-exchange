@@ -23,5 +23,4 @@ About three minutes, eight beats, always in this order. Code moves between beats
 ## Open questions
 
 1. What happens if the caller never speaks? The plan does not say. Suggestion: the noise fades by itself, and later beats move on gently after a pause.
-2. What is a "tape", whose id we save? TODO_LUCKY
-3. What are the small things? The plan's one example is switching off the stove. TODO_LUCKY
+2. What are the small things? The plan's one example is switching off the stove. TODO_LUCKY
