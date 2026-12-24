@@ -1,3 +1,5 @@
+> Archived. This describes Midnight Exchange, the earlier version of this project. File paths below are from before the move.
+
 # Scorecard against the judging criteria
 
 Five equal criteria (Devpost rules). Scores are my own estimate, not data. "Blocked on" names what only a live call or a person can unblock.

@@ -1,0 +1,46 @@
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { config } from "../config.ts";
+
+/** Everything we keep about a caller. Never add what they say (CLAUDE.md rule 3). */
+export interface Caller {
+  id: string;                  // salted hash of the phone number, never the number itself
+  callCount: number;
+  lastCallDate: string | null; // YYYY-MM-DD
+}
+
+export interface DayUsage { minutes: number; perCaller: Record<string, number> }
+export interface Db { callers: Record<string, Caller>; usage: Record<string, DayUsage> }
+
+export const day = (d = new Date()) => d.toISOString().slice(0, 10);
+
+export const hashCaller = (phone: string) =>
+  createHash("sha256").update(config.hashSalt + phone).digest("hex").slice(0, 16);
+
+/** Read a saved file, keeping only the fields above. Files from Midnight Exchange also held callers' words. */
+export function cleanDb(raw: any): Db {
+  const callers: Db["callers"] = {};
+  for (const [id, c] of Object.entries<any>(raw?.callers ?? {}))
+    callers[id] = { id, callCount: Number(c.callCount) || 0, lastCallDate: c.lastCallDate ?? c.lastCallAt?.slice(0, 10) ?? null };
+  return { callers, usage: raw?.usage ?? raw?.world?.usage ?? {} };
+}
+
+export class Store {
+  db: Db = { callers: {}, usage: {} };
+  constructor(private file: string | null = config.dataFile) {
+    if (file && existsSync(file)) { this.db = cleanDb(JSON.parse(readFileSync(file, "utf8"))); this.save(); }
+  }
+  save() {
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(this.file, JSON.stringify(this.db, null, 2));
+  }
+  caller(phone: string): Caller {
+    const id = hashCaller(phone);
+    return (this.db.callers[id] ??= { id, callCount: 0, lastCallDate: null });
+  }
+  usage(now = new Date()): DayUsage {
+    return (this.db.usage[day(now)] ??= { minutes: 0, perCaller: {} });
+  }
+}

@@ -1,46 +1,39 @@
-# Midnight Exchange
+# One Line at a Time
 
-A voice-first NPC for the **Twilio Voice AI Hackathon, Track 2**. Call the last telephone exchange of a flooded town. **Dot Marlowe**, the night operator, patches you through to other residents (different voices, same call) so you can work out who cut the line on the night of the flood. She keeps a ledger of what you say, catches your lies and trades gossip between callers. Gather two clues, then accuse. See [docs/DESIGN.md](docs/DESIGN.md).
+A phone call with a character whose head is too crowded to listen. Forty murmurs play at once. You speak, and everything stops. By staying with one thing at a time, you help him rebuild a song he can't remember: drums, then bass, then melody. Nobody can fail.
 
-> Status: playable in the text harness. **Not yet tested on a live Twilio number**, so the voice handoff is unverified. See the risk table in DESIGN.md.
+Built for the **Twilio Voice AI Hackathon, Track 2**. It is a story game, not therapy.
+
+> **Status:** in progress. The call handling works in tests, and a placeholder character answers. The beats, the song and the screen are not built yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
 
 ## How it works
 
 ```
-Caller -> Twilio number -> <ConversationRelay> (STT, TTS, barge-in)
-                              |  WebSocket
-                              v
-                       Node server (src/server.ts)
-                         |- state store: caller ledger, trust, shared rumours
-                         |- Claude streaming + tools (record_claim, adjust_trust, seed_rumour)
-                         |- guardrails: per-call timer, per-caller and global daily limits
+Caller > Twilio ConversationRelay > our Node server > Claude
+Our server > live events > pixel screen in the browser   (not built yet)
 ```
 
-- **Memory that changes behaviour:** claims, promises and trust are loaded into the system prompt on every call (`src/persona.ts`).
-- **Shared world:** fictional claims become rumours that later callers hear. Callers are stored as salted hashes, never raw numbers.
-- **Barge-in:** on `interrupt`, Dot's stored line is cut to what the caller actually heard.
-- **Patch-through:** Dot ends the relay session with `handoffData`; Twilio calls `/handoff`, which returns TwiML with a different `voice`.
-- **Demo mode:** point a second number's webhook at `/twiml?demo=1` to start callers on call 3 with two clues. Disclosed here on purpose; the normal number plays the full game.
-- **Case board:** `GET /` shows rumours and case tallies, never caller data.
-- **Cost control:** see `src/guardrails.ts` and `.env.example`.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run it
 
 ```powershell
 npm install
-copy .env.example .env      # add ANTHROPIC_API_KEY
-npm run chat -- +15550000001          # play in the terminal; run again for "call 2"
-npm run chat -- +15550000001 --demo   # start on call 3 with two clues
+copy .env.example .env
+npm run chat -- +15550000001
 npm test
 npm run typecheck
 ```
 
-For a real call: run `npm start`, expose it with a tunnel, set `PUBLIC_HOST`, and point your Twilio number's voice webhook at `https://<host>/twiml`. ConversationRelay requires an upgraded Twilio account.
+Add your `ANTHROPIC_API_KEY` to `.env` before running the chat.
 
-## Roadmap
-See the checklist in [docs/DESIGN.md](docs/DESIGN.md).
+## Docs
 
-See [docs/STRATEGY.md](docs/STRATEGY.md) for the research and plan.
+- [Plan](docs/PLAN.md), [call script](docs/CALL_SCRIPT.md), [my words](docs/MY_WORDS.md)
+- [Architecture](docs/ARCHITECTURE.md), [screen events](docs/EVENTS.md), [safety](docs/SAFETY.md)
+- [First live call](docs/FIRST_CALL.md), [playtest](docs/PLAYTEST.md)
+- [Midnight Exchange archive](docs/archive/README.md)
 
 ## License
-MIT
+
+The code is [MIT](LICENSE). Audio has its own terms: [LICENSE-AUDIO.md](assets/audio/LICENSE-AUDIO.md).
