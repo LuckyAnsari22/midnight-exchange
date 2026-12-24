@@ -27,13 +27,12 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 - `src/server.ts`: routes only. `src/call/`: one phone call and its Twilio messages.
 - `src/game/`: pure beat rules. `src/character/`: prompt and Claude. `src/safety/`: distress handling.
 - `src/store/`: saved data and limits. `src/live/`: events to screens.
-- `src/legacy/`: Midnight Exchange code waiting to be deleted. Add nothing here.
 - `web/`: plain HTML and JavaScript modules, no framework, no build step.
 - `content/`: fixed lines, each with a source of `MY_WORDS` or `TODO_LUCKY`.
 
 ## Right now
 
-The code still runs Midnight Exchange, which breaks rules 1, 3, 4 and 5: it saves claims, rumours and summaries, hangs up on silence, and denies being an AI. Do not put it on a public number. `docs/ARCHITECTURE.md` lists what replaces each part.
+Midnight Exchange is gone. A placeholder character answers and chats, but there are no beats, song or screen yet. His fixed lines in `src/` are placeholders too (`TODO_LUCKY`). Nothing has run on a live call, and `docs/SAFETY.md` must be finished before the number is public.
 
 ## Commands
 
