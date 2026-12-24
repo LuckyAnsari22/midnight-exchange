@@ -1,3 +1,5 @@
+> Archived. This describes Midnight Exchange, the earlier version of this project. File paths below are from before the move.
+
 # Game design
 
 **Goal:** someone cut the exchange line on the night of the flood. In up to three calls, work out who and accuse them.
