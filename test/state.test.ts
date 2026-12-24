@@ -16,5 +16,5 @@ test("loading an old Midnight Exchange file drops everything callers said", () =
     callers: { abc: { id: "abc", callCount: 3, nameGiven: "Sam", trust: 0.5, claims: [{ text: "private" }], summary: "private", lastCallAt: "2026-12-24T10:00:00.000Z" } },
     world: { rumours: [{ text: "private" }], endings: {}, usage },
   });
-  assert.deepEqual(db, { callers: { abc: { id: "abc", callCount: 3, lastCallDate: "2026-12-24" } }, usage });
+  assert.deepEqual(db, { callers: { abc: { id: "abc", callCount: 3, lastCallDate: "2026-12-24", smallThing: null, tapeId: null, songProgress: [] } }, usage });
 });

@@ -1,15 +1,21 @@
+import { randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 import { config } from "../config.ts";
 import type { Store } from "../store/store.ts";
 import { addMinutes, countCall } from "../store/limits.ts";
 import { buildPrompt } from "../character/prompt.ts";
-import { respond, type Msg } from "../character/llm.ts";
+import { respond } from "../character/llm.ts";
 import { recordTtft } from "../metrics.ts";
-import { textMessage, endMessage } from "./relay-messages.ts";
-import { silenceWatch } from "./silence.ts";
+import { createDirector } from "./director.ts";
+import { endMessage, textMessage, voiceMessage } from "./relay-messages.ts";
 
 /** Twilio's three reconnect attempts take about 11 seconds. After this we treat the call as over. */
 const RECONNECT_GRACE_MS = 15_000;
+const TICK_MS = 200;
+/** Rough speaking speed. Measure it on a live call. */
+const SECONDS_PER_CHAR = 0.06;
+/** No clip is recorded yet, so each one lasts no time and is skipped. */
+const CLIP_SECONDS = { murmurs: 0, drums: 0, bass: 0, melody: 0, song: 0 };
 
 /** Calls in progress by Twilio sessionId, so a reconnect finds its call. In memory only. */
 const calls = new Map<string, Call>();
@@ -32,77 +38,53 @@ export function handleCall(ws: WebSocket, store: Store) {
 
 function startCall(socket: WebSocket, store: Store, setup: Setup) {
   let ws = socket;
-  const history: Msg[] = [];             // what was said, kept only until the call ends
-  let speaking: Msg | null = null;       // the reply being written or heard, which an interruption cuts short
-  let writing: AbortController | null = null;
   let waiting: string[] = [];            // messages held while the connection is down
-  let spoken = 0;
   let ended = false;
   let grace: NodeJS.Timeout | undefined;
   const startedAt = Date.now();
 
   const send = (message: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(message); else waiting.push(message); };
-  const say = (token: string, last = false) => { spoken += token.length; send(textMessage(token, last)); };
-  const speechWait = () => Math.min(6000, 400 + spoken * 60); // heuristic; tokens-played could replace it
 
-  const startReply = () => {
-    const reply: Msg = { role: "assistant", content: "" };
-    history.push(reply);
-    speaking = reply;
-    return reply;
-  };
-  /** Speak a fixed line and remember it like any other reply. */
-  const sayLine = (line: string) => { startReply().content = line; say(line, true); };
+  const caller = store.caller(setup.from ?? "unknown");
+  // A reconnect we don't recognise means our server restarted mid-call. It is still not a new call.
+  if (setup.connectionType !== "reconnect") countCall(store, caller);
+  const system = buildPrompt(caller.callCount);
 
-  const silence = silenceWatch({ waitMs: () => speechWait() + config.silenceSeconds * 1000, say: sayLine });
+  const director = createDirector({
+    code: randomUUID().slice(0, 8), // for the screen: never derived from the caller or Twilio
+    lastSmallThing: caller.smallThing,
+    now: () => (Date.now() - startedAt) / 1000,
+    secondsPerChar: SECONDS_PER_CHAR,
+    clipSeconds: CLIP_SECONDS,
+    limitSeconds: config.maxCallSeconds,
+    write: ({ onText, ...line }) => {
+      const asked = Date.now(); let first = true;
+      return respond({ system, ...line, onText: (t) => { if (first) { first = false; recordTtft(Date.now() - asked); } onText(t); } });
+    },
+    out: {
+      say: (token, last, preemptible) => send(textMessage(token, last, preemptible)),
+      play: () => {},                    // needs recorded clips and Twilio's play message
+      screen: () => {},                  // needs src/live/hub.ts
+      voice: (v) => { if (config.racingVoice) send(voiceMessage(config.ttsProvider, v === "racing" ? config.racingVoice : config.voice)); },
+      end: () => { ended = true; send(endMessage()); },
+    },
+  });
 
-  async function turn(userText: string) {
-    writing?.abort();
-    const mine = (writing = new AbortController());
-    history.push({ role: "user", content: userText });
-    const asked = [...history];
-    const reply = startReply();
-    spoken = 0;
-    silence.stop();
-    const t0 = Date.now();
-    try {
-      await respond({ system, history: asked, signal: mine.signal, onText: (t) => {
-        if (mine.signal.aborted) return;
-        if (!reply.content) recordTtft(Date.now() - t0);
-        reply.content += t;
-        say(t);
-      } });
-      if (mine.signal.aborted) return;
-      say("", true);
-    } catch (e: any) {
-      if (mine.signal.aborted) return;
-      console.error("llm error", e?.status ?? e?.name); // never the message: it could quote the caller
-      sayLine("Sorry, I lost that. Say it again?");
-    }
-    writing = null;
-    if (ws.readyState === WebSocket.OPEN) silence.arm();
-  }
-
-  /** Keep memory honest: he only said what the caller heard. Touches the current reply, never an earlier one. */
-  function interrupted(heard: string | undefined) {
-    writing?.abort();
-    writing = null;
-    if (speaking && heard !== undefined) speaking.content = heard.trim();
-    speaking = null;
-  }
+  const ticker = setInterval(() => { if (ws.readyState === WebSocket.OPEN) director.tick(); }, TICK_MS);
 
   function finish(at = Date.now()) {
-    clearTimeout(limit); clearTimeout(grace); silence.stop();
-    writing?.abort();
+    clearInterval(ticker); clearTimeout(grace);
+    director.hangUp();
     if (setup.sessionId) calls.delete(setup.sessionId);
+    store.saveProgress(caller, director.state);
     addMinutes(store, (at - startedAt) / 1000);
   }
 
   const call = {
     receive(m: any) {
-      if (ended) return;
-      if (m.type === "prompt" && m.last !== false) { silence.reset(); void turn(m.voicePrompt); }
-      else if (m.type === "interrupt") { interrupted(m.utteranceUntilInterrupt); silence.arm(); }
+      if (m.type === "prompt" && m.last !== false) director.words(m.voicePrompt);
+      else if (m.type === "interrupt") director.interrupted(m.utteranceUntilInterrupt);
+      else if (m.type === "dtmf") director.key();
       else if (m.type === "error") console.error("relay error", m.description);
     },
     /** Twilio reconnected after a drop: carry on with the same call. */
@@ -110,29 +92,16 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
       clearTimeout(grace);
       ws = next;
       waiting.splice(0).forEach((m) => ws.send(m));
-      if (!writing && !ended) silence.arm();
+      director.stir();
     },
     disconnected(from: WebSocket, code: number) {
       if (from !== ws) return; // an old socket closing after we already resumed on a new one
-      silence.stop();
       if (code === 1000 || ended) return finish();
       const droppedAt = Date.now();
       grace = setTimeout(() => finish(droppedAt), RECONNECT_GRACE_MS);
     },
   };
-
-  const caller = store.caller(setup.from ?? "unknown");
-  // A reconnect we don't recognise means our server restarted mid-call. It is still not a new call.
-  const reconnect = setup.connectionType === "reconnect";
-  if (!reconnect) countCall(store, caller);
-  const system = buildPrompt(caller.callCount);
   if (setup.sessionId) calls.set(setup.sessionId, call);
-  const limit = setTimeout(() => {
-    writing?.abort(); silence.stop();
-    ended = true;
-    sayLine("We're out of time for this call. Thank you for ringing.");
-    setTimeout(() => send(endMessage()), speechWait());
-  }, config.maxCallSeconds * 1000);
-  void turn(reconnect ? "*the line drops, then comes back*" : "*the line clicks open*");
+  director.start();
   return call;
 }

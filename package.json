@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "tsx --env-file=.env src/server.ts",
-    "chat": "tsx --env-file=.env scripts/chat.ts",
+    "chat": "tsx --env-file-if-exists=.env scripts/chat.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
