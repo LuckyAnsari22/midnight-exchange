@@ -28,11 +28,11 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 - `src/game/`: pure beat rules. `src/character/`: prompt and Claude. `src/safety/`: distress handling.
 - `src/store/`: saved data and limits. `src/live/`: events to screens.
 - `web/`: plain HTML and JavaScript modules, no framework, no build step.
-- `content/`: fixed lines and small things, each with a source of `MY_WORDS` or `TODO_LUCKY`.
+- `content/`: fixed lines and small things, each with a source of `MY_WORDS` or `TODO_LUCKY`. A gap has empty text and one question. Never fill it for Lucky.
 
 ## Right now
 
-The whole story plays, in the terminal and over `/relay`, with placeholder lines. Still missing: recorded clips (calls skip them, so the song is silent), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft, and `docs/SAFETY.md` must be finished before the number is public.
+The whole story plays, in the terminal and over `/relay`, with gaps where Lucky's words are missing. Still missing: recorded clips (calls skip them, so the song is silent), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft, and `docs/SAFETY.md` must be finished before the number is public.
 
 ## Commands
 
@@ -40,4 +40,6 @@ The whole story plays, in the terminal and over `/relay`, with placeholder lines
 npm test
 npm run typecheck
 npm run chat -- +15550000001
+npm run words
+npm run compare
 ```

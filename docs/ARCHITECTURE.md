@@ -19,13 +19,14 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
 | `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
 | `src/safety/distress.ts` | Spots distress by plain word matching. English only, unreviewed | Prompt 7 |
-| `src/content.ts`, `content/` | Fixed lines and small things | Replace every `TODO_LUCKY` |
-| `src/character/llm.ts`, `prompt.ts` | Claude writes single lines when asked. No tools | |
+| `src/content.ts`, `content/` | Fixed lines, small things and the gaps in them | Replace every `TODO_LUCKY` |
+| `src/character/prompt.ts` | What Claude is told for one line: beat goal, approved lines, length limit | |
+| `src/character/llm.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
 | `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape id, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 
-Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scripts `sim-call.ts`, `build-audio.ts` and `check-words.ts`.
+Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scripts `sim-call.ts` and `build-audio.ts`.
 
 ## How a call behaves
 
@@ -39,6 +40,9 @@ Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scr
 ## How the story runs
 
 - **Who writes what:** Claude writes only his reactions, his answers to questions, and support after distress. Everything else is a fixed line. If Claude fails or takes over 6 seconds, he says the fixed line instead.
+- **What Claude gets:** the beat's goal, up to five lines approved by Lucky, and a word limit, all in the system prompt, where a caller can't write. The messages hold only what was said. The limit is enforced in code as the text streams.
+- **Gaps:** a line Lucky hasn't given yet is spoken as `[TODO_LUCKY: the question]`, in the terminal and on a call. Gaps are never sent to Claude. Run `npm run words` before going live.
+- **Models:** Anthropic's [model page](https://platform.claude.com/docs/en/models/overview), read 2026-12-25, rates Claude Haiku 5.5 (`claude-haiku-5-5`) "Fastest" and Claude Sonnet 5.6 (`claude-sonnet-5-6`) "Fast". **Neither has been measured here yet.** They think before speaking, which counts towards `max_tokens`, so we ask for low effort and leave room.
 - **Timing:** Twilio does not report when speech or a clip finishes, so the director estimates it: 0.06 seconds per character, plus each clip's length. **This is a guess until a live call.**
 - **Talking too soon:** words spoken before the caller has heard his question do not move the story on. If they cut the question off, he asks it again.
 - **Clips:** none are recorded, so calls skip them. The terminal prints a note instead.
