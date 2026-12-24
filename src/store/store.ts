@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { config } from "./config.ts";
+import { config } from "../config.ts";
 
 export interface Claim { id: string; text: string; truth: boolean | null; calledOut: boolean }
 export interface Promise_ { text: string; dueCall: number; kept: boolean | null }

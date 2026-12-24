@@ -1,4 +1,4 @@
-import type { Store, Caller } from "./state.ts";
+import type { Store, Caller } from "../store/store.ts";
 
 /**
  * Demo mode: a second number (webhook /twiml?demo=1) drops a fresh caller into "call 3" with two

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { transcriptOf, fallbackSummary } from "../src/summary.ts";
+import { transcriptOf, fallbackSummary } from "../src/legacy/summary.ts";
 
 test("transcript drops the stage cue and tool traffic", () => {
   const t = transcriptOf([

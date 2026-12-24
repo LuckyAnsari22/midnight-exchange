@@ -1,5 +1,5 @@
-import { config } from "./config.ts";
-import type { Store } from "./state.ts";
+import { config } from "../config.ts";
+import type { Store } from "./store.ts";
 
 const day = (d = new Date()) => d.toISOString().slice(0, 10);
 

@@ -1,8 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { config } from "./config.ts";
-import { toolsFor, runTool, type SessionCtx } from "./tools.ts";
-import type { PersonaId } from "./residents.ts";
-import type { Caller, Store } from "./state.ts";
+import { config } from "../config.ts";
+import { toolsFor, runTool, type SessionCtx } from "../legacy/tools.ts";
+import type { PersonaId } from "../legacy/residents.ts";
+import type { Caller, Store } from "../store/store.ts";
 
 const client = new Anthropic();
 export type Msg = Anthropic.MessageParam;

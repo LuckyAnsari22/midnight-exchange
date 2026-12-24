@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { config } from "./config.ts";
-import type { Msg } from "./llm.ts";
+import { config } from "../config.ts";
+import type { Msg } from "../character/llm.ts";
 
 /** Flatten history to plain "Dot:/Caller:" lines (tool traffic and stage cues dropped). */
 export function transcriptOf(history: Msg[]): string {

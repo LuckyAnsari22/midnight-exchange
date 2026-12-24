@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Store } from "../src/state.ts";
+import { Store } from "../src/store/store.ts";
 
 test("same phone maps to the same caller and stores no raw number", () => {
   const s = new Store(null);

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Store } from "../src/state.ts";
-import { admit, recordCall } from "../src/guardrails.ts";
+import { Store } from "../src/store/store.ts";
+import { admit, recordCall } from "../src/store/limits.ts";
 
 test("per-caller daily limit blocks after the cap", () => {
   const s = new Store(null);

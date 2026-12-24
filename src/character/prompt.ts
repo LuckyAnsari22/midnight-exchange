@@ -1,6 +1,6 @@
-import type { Caller, Rumour } from "./state.ts";
-import { RESIDENTS, type PersonaId } from "./residents.ts";
-import { CLUES_TO_CONVICT } from "./game.ts";
+import type { Caller, Rumour } from "../store/store.ts";
+import { RESIDENTS, type PersonaId } from "../legacy/residents.ts";
+import { CLUES_TO_CONVICT } from "../legacy/game.ts";
 
 const BASE = `You are DOT MARLOWE, the night operator of the Hollow Reach telephone exchange. The town flooded years ago; the exchange still runs on one cracked switchboard, and you have kept every secret that has crossed it.
 

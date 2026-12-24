@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sendTelegram, telegramBody, smsConfigured } from "../src/sms.ts";
+import { sendTelegram, telegramBody, smsConfigured } from "../src/legacy/sms.ts";
 
 const env = { sid: "AC1", token: "t", from: "+1555", enabled: "true" };
 
