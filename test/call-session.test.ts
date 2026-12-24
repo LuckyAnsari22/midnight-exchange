@@ -1,105 +1,120 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { dial, fakeClaude, orphanedToolResults, startServer, textOf, type Fake, type Running } from "./helpers/harness.ts";
+import { LINES } from "../src/content.ts";
 
+// Claude writes only his reactions ("One two three." here). Every other line is fixed.
 let claude: Fake, server: Running;
 before(async () => { claude = await fakeClaude(); server = await startServer({ ANTHROPIC_BASE_URL: claude.url }); });
 after(async () => { await server.stop(); claude.close(); });
 
+const text = (key: string) => LINES[key].text;
 const assistant = () => claude.requests.at(-1)!.filter((m) => m.role === "assistant").map(textOf);
-const callCount = () => Object.values(server.state().callers as Record<string, { callCount: number }>).map((c) => c.callCount);
+const users = () => claude.requests.at(-1)!.filter((m) => m.role === "user").map(textOf);
+const callers = () => Object.values(server.state().callers as Record<string, any>);
+const callCount = () => callers().reduce((n, c) => n + c.callCount, 0);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
 const fresh = () => ({ sessionId: `VX-${++n}`, from: `+1555100${n}` });
 
-test("interrupting a reply that is still being written keeps the previous reply", async () => {
-  const call = await dial(server.port, fresh());
+/** Dial and get past the noise. He has asked who is there, and the caller has heard it. */
+async function reached(who: object = fresh()) {
+  const call = await dial(server.port, who);
+  await call.until("his racing thoughts", (m) => m.token === text("noise.racing"));
+  call.send({ type: "interrupt", utteranceUntilInterrupt: "Okay so" });
+  call.say("hello");
+  await call.until("his opening", (m) => m.token === text("reached.opening"));
   await call.reply();
+  return call;
+}
+
+test("interrupting a reply that is still being written keeps the earlier ones", async () => {
+  const call = await reached();
+  call.say("SLOW");
+  await call.until("the first word", (m) => m.token === "One ");
+  call.send({ type: "interrupt", utteranceUntilInterrupt: "On" });
+  call.say("sorry, go on");
+  // He never got to ask, so he asks now instead of moving on.
+  await call.until("the small thing", (m) => /one small thing/.test(m.token ?? ""));
+  await wait(50);
+  call.send({ type: "interrupt", utteranceUntilInterrupt: "Can you" });
+  call.say("sure");
+  await call.until("the next beat", (m) => m.token === text("heard.question"));
+  assert.deepEqual(assistant(), ["Okay so", text("reached.opening"), "On", "Can you"]);
+  await call.hangUp();
+});
+
+test("speaking over a reply does not trigger the fallback line", async () => {
+  const call = await reached();
   call.say("SLOW");
   await call.until("the first word", (m) => m.token === "One ");
   call.send({ type: "interrupt", utteranceUntilInterrupt: "On" });
   call.say("hello");
-  await call.reply();
-  assert.deepEqual(assistant(), ["One two three.", "On"]);
+  await call.reply(); await wait(400);
+  assert.ok(!call.got.some((m) => m.token === text("react")));
   await call.hangUp();
 });
 
-test("interrupting a finished reply keeps only what the caller heard", async () => {
-  const call = await dial(server.port, fresh());
-  await call.reply();
-  call.send({ type: "interrupt", utteranceUntilInterrupt: "One" });
-  call.say("hello");
-  await call.reply();
-  assert.deepEqual(assistant(), ["One"]);
-  await call.hangUp();
-});
-
-test("speaking over a reply does not trigger the error line", async () => {
-  const call = await dial(server.port, fresh());
-  await call.reply();
-  call.say("SLOW");
-  await call.until("the first word", (m) => m.token === "One ");
-  call.say("hello");
-  await call.reply();
-  await new Promise((r) => setTimeout(r, 200));
-  const tokens = call.got.map((m) => m.token).filter(Boolean);
-  assert.deepEqual([...new Set(tokens)], ["One ", "two ", "three."]);
-  await call.hangUp();
-});
-
-test("an interruption after a tool call leaves no orphaned tool result", async () => {
-  const call = await dial(server.port, fresh());
-  await call.reply();
+test("a tool call from Claude leaves no orphaned tool result", async () => {
+  const call = await reached();
   call.say("TOOL");
-  await call.reply();
-  call.send({ type: "interrupt", utteranceUntilInterrupt: "One" });
-  call.say("hello");
-  await call.reply();
+  await call.until("the small thing", (m) => /one small thing/.test(m.token ?? ""));
+  call.send({ type: "interrupt", utteranceUntilInterrupt: "One two three. Can you" });
+  call.say("sure");
+  await call.until("the next beat", (m) => m.token === text("heard.question"));
   assert.deepEqual(orphanedToolResults(claude.requests.at(-1)!), []);
   await call.hangUp();
 });
 
 test("a reconnect continues the same call and does not count as a new one", async () => {
-  const who = fresh();
-  const before = callCount().reduce((a, b) => a + b, 0);
-  const call = await dial(server.port, who);
-  await call.reply();
+  const who = fresh(); const before = callCount();
+  const call = await reached(who);
   await call.drop();
   const again = await dial(server.port, { ...who, connectionType: "reconnect", reconnectAttempt: 1 });
+  again.send({ type: "interrupt" });
   again.say("still here");
-  await again.reply();
-  assert.equal(callCount().reduce((a, b) => a + b, 0) - before, 1);
-  const last = claude.requests.at(-1)!;
-  assert.deepEqual(last.map(textOf).slice(-2), ["One two three.", "still here"]);
+  await again.until("the small thing", (m) => /one small thing/.test(m.token ?? ""));
+  assert.equal(callCount() - before, 1);
+  assert.deepEqual(users().slice(0, 2), ["hello", "still here"]);
+  assert.ok(!again.got.some((m) => m.token === text("noise.racing")), "the story does not start again");
   await again.hangUp();
 });
 
 test("a reconnect after our server restarted is not counted as a new call", async () => {
-  const who = fresh();
-  const before = callCount().reduce((a, b) => a + b, 0);
-  const call = await dial(server.port, { ...who, connectionType: "reconnect", reconnectAttempt: 1 });
+  const before = callCount();
+  const call = await dial(server.port, { ...fresh(), connectionType: "reconnect", reconnectAttempt: 1 });
   await call.reply();
   await call.hangUp();
-  assert.equal(callCount().reduce((a, b) => a + b, 0) - before, 0);
+  assert.equal(callCount() - before, 0);
 });
 
 test("words written while the connection is down are spoken after the reconnect", async () => {
   const who = fresh();
-  const call = await dial(server.port, who);
-  await call.reply();
+  const call = await reached(who);
   call.say("SLOW");
   await call.until("the first word", (m) => m.token === "One ");
   await call.drop();
+  await wait(900);
   const again = await dial(server.port, { ...who, connectionType: "reconnect", reconnectAttempt: 1 });
-  await again.reply();
-  assert.equal(again.got.map((m) => m.token).join("").endsWith("three."), true);
+  await again.until("the end of his reaction", (m) => m.token === "three.");
+  await again.until("the small thing", (m) => /one small thing/.test(m.token ?? ""));
   await again.hangUp();
 });
 
-test("nothing a caller says is saved or logged, even when Claude fails", async () => {
+test("a phone key counts as reaching him", async () => {
   const call = await dial(server.port, fresh());
   await call.reply();
+  call.send({ type: "dtmf", digit: "5" });
+  await call.until("his opening", (m) => m.token === text("reached.opening"));
+  await call.hangUp();
+});
+
+test("if Claude fails he says the fixed line, and nothing the caller said is saved or logged", async () => {
+  const call = await reached();
   call.say("my secret is FAIL");
-  await call.reply();
+  await call.until("the fixed reaction", (m) => m.token === text("react"));
+  await call.until("the small thing", (m) => /one small thing/.test(m.token ?? ""));
   await call.hangUp();
   assert.doesNotMatch(JSON.stringify(server.state()) + server.output(), /secret/);
+  assert.equal(callers().at(-1).smallThing, "stove");
 });

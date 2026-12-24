@@ -30,7 +30,7 @@ export async function fakeClaude(): Promise<Fake> {
     req.on("end", async () => {
       const q = JSON.parse(body) as { stream?: boolean; messages: Message[] };
       requests.push(q.messages);
-      const said = [...q.messages].reverse().filter((m) => m.role === "user").map(textOf).find((t) => t.trim()) ?? "";
+      const said = [...q.messages].reverse().filter((m) => m.role === "user").map(textOf).find((t) => t.trim() && !t.startsWith("*")) ?? "";
       const usage = { input_tokens: 1, output_tokens: 1 };
       const base = { id: "m", type: "message", role: "assistant", model: "fake", usage };
       if (!q.stream) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ...base, content: [{ type: "text", text: "ok" }], stop_reason: "end_turn" })); return; }
