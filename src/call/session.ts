@@ -3,7 +3,6 @@ import { WebSocket } from "ws";
 import { config } from "../config.ts";
 import type { Store } from "../store/store.ts";
 import { addMinutes, countCall } from "../store/limits.ts";
-import { buildPrompt } from "../character/prompt.ts";
 import { respond } from "../character/llm.ts";
 import { recordTtft } from "../metrics.ts";
 import { createDirector } from "./director.ts";
@@ -48,7 +47,6 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   const caller = store.caller(setup.from ?? "unknown");
   // A reconnect we don't recognise means our server restarted mid-call. It is still not a new call.
   if (setup.connectionType !== "reconnect") countCall(store, caller);
-  const system = buildPrompt(caller.callCount);
 
   const director = createDirector({
     code: randomUUID().slice(0, 8), // for the screen: never derived from the caller or Twilio
@@ -59,7 +57,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
     limitSeconds: config.maxCallSeconds,
     write: ({ onText, ...line }) => {
       const asked = Date.now(); let first = true;
-      return respond({ system, ...line, onText: (t) => { if (first) { first = false; recordTtft(Date.now() - asked); } onText(t); } });
+      return respond({ ...line, callCount: caller.callCount, onText: (t) => { if (first) { first = false; recordTtft(Date.now() - asked); } onText(t); } });
     },
     out: {
       say: (token, last, preemptible) => send(textMessage(token, last, preemptible)),

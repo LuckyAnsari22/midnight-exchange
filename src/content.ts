@@ -1,18 +1,50 @@
 import { readFileSync } from "node:fs";
 import type { Beat, Line } from "./game/events.ts";
 
-export interface Script { text: string; source: "MY_WORDS" | "TODO_LUCKY"; claude?: string }
-export interface SmallThing { id: string; text: string; source: Script["source"]; listenFor: string[] }
+/** An empty `text` is a gap: Lucky hasn't said it yet, and `question` is what to ask him. */
+export interface Script { text: string; source: "MY_WORDS" | "TODO_LUCKY"; question?: string }
+export interface SmallThing extends Script { id: string; listenFor: string[] }
 
-const load = (file: string) => JSON.parse(readFileSync(new URL(`../content/${file}`, import.meta.url), "utf8"));
-export const LINES: Record<string, Script> = load("lines.json");
-export const SMALL_THINGS: SmallThing[] = load("small-things.json");
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+export const LINES: Record<string, Script> = JSON.parse(read("content/lines.json"));
+export const ALL_SMALL_THINGS: SmallThing[] = JSON.parse(read("content/small-things.json"));
+/** Only the ones he can actually ask for. */
+export const SMALL_THINGS = ALL_SMALL_THINGS.filter((t) => t.text);
 
-/** Fixed text for a line. When `claude` is set, Claude writes it and the text is the fallback. */
-export function script(beat: Beat, line: Line | "time_up", smallThing?: string): Script {
-  const found = LINES[`${beat}.${line}`] ?? LINES[line];
-  if (!found) throw new Error(`content/lines.json has no line for ${beat}.${line}`);
+export const fill = (text: string, thing: string) =>
+  text.replaceAll("{smallThing}", thing).replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase());
+
+/** What he says for a line. A gap is said out loud as a gap, never papered over. */
+export function spoken(key: string, smallThing?: string): string {
+  const { text, question } = LINES[key];
   const thing = SMALL_THINGS.find((t) => t.id === smallThing)?.text ?? "";
-  const filled = found.text.replace("{smallThing}", thing);
-  return { ...found, text: filled.replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()) };
+  return text ? fill(text, thing) : `[TODO_LUCKY: ${question}${thing ? ` (small thing: ${thing})` : ""}]`;
+}
+/** Remove gaps from a transcript, including one cut short, so Claude never copies them. */
+export const withoutGaps = (text: string) => text.replace(/\[TODO_LUCKY[^\]]*\]?/g, "").trim();
+
+/** A beat's own line, or the one every beat shares. */
+export function script(beat: Beat, line: Line | "time_up", smallThing?: string): string {
+  const key = [`${beat}.${line}`, line].find((k) => LINES[k]);
+  if (!key) throw new Error(`content/lines.json has no line for ${beat}.${line}`);
+  return spoken(key, smallThing);
+}
+
+/** Lucky's approved lines, for Claude to copy: this beat's first. Drafts and gaps are never examples. */
+export function examples(beat: Beat, lines = LINES): string[] {
+  const mine = Object.entries(lines).filter(([, l]) => l.source === "MY_WORDS" && l.text);
+  const here = ([key]: [string, Script]) => key.startsWith(`${beat}.`);
+  return [...mine.filter(here), ...mine.filter((l) => !here(l))].slice(0, 5).map(([, l]) => l.text.replaceAll("{smallThing}", "that thing"));
+}
+
+const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+/** What still stops content being all Lucky's own words. `myWords` is docs/MY_WORDS.md. */
+export function wordProblems(lines: Record<string, Script>, myWords: string): string[] {
+  const confirmed = plain(myWords.split("## Confirmed phrases")[1]?.split("\n## ")[0] ?? "");
+  return Object.entries(lines).flatMap(([key, l]) => {
+    if (l.source !== "MY_WORDS") return [`${key}: ${l.text ? "a draft, not yet approved. " : ""}${l.question ?? ""}`];
+    if (!l.text) return [`${key}: marked MY_WORDS but empty`];
+    const missing = l.text.split("{smallThing}").map(plain).some((part) => /[a-z]/.test(part) && !confirmed.includes(part));
+    return missing ? [`${key}: marked MY_WORDS, but docs/MY_WORDS.md doesn't have it word for word`] : [];
+  });
 }

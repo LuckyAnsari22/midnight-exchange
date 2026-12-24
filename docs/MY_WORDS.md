@@ -1,6 +1,6 @@
 # My words
 
-Only things Lucky has actually said, word for word. Nobody improves them or adds to them. Lines in `content/lines.json` marked `MY_WORDS` must appear here.
+Only things Lucky has actually said, word for word. Nobody improves them or adds to them. Lines in `content/lines.json` marked `MY_WORDS` must appear here word for word. `npm run words` checks that, and lists every question still open.
 
 ## Confirmed phrases
 
