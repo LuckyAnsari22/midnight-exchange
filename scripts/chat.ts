@@ -2,11 +2,11 @@
 // and patch-through handoffs as a real call.
 // Usage: npm run chat -- +15551234567 [--demo]   (same number = same caller; rerun for "call 2")
 import { createInterface } from "node:readline/promises";
-import { Store } from "../src/state.ts";
-import { buildSystem, buildResident } from "../src/persona.ts";
-import { respond, type Msg } from "../src/llm.ts";
-import { RESIDENTS, type PersonaId } from "../src/residents.ts";
-import { seedDemo } from "../src/demo.ts";
+import { Store } from "../src/store/store.ts";
+import { buildSystem, buildResident } from "../src/character/prompt.ts";
+import { respond, type Msg } from "../src/character/llm.ts";
+import { RESIDENTS, type PersonaId } from "../src/legacy/residents.ts";
+import { seedDemo } from "../src/legacy/demo.ts";
 
 const phone = process.argv[2]?.startsWith("+") ? process.argv[2] : "+15550000001";
 const store = new Store();
@@ -24,7 +24,7 @@ while (!quit) {
   const heard = persona === "dot" ? store.rumoursFor(caller) : [];
   heard.forEach((r) => store.markHeard(caller, r));
   const system = persona === "dot" ? buildSystem(caller, heard, { returning }) : buildResident(persona, caller);
-  const ctx: import("../src/tools.ts").SessionCtx = {};
+  const ctx: import("../src/legacy/tools.ts").SessionCtx = {};
   const history: Msg[] = [];
   const turn = async (text: string) => {
     history.push({ role: "user", content: text });

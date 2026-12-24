@@ -1,4 +1,4 @@
-import type { Store } from "./state.ts";
+import type { Store } from "../store/store.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 

@@ -1,4 +1,4 @@
-import type { Caller, Store } from "./state.ts";
+import type { Caller, Store } from "../store/store.ts";
 import { RESIDENTS, isPersona, type PersonaId } from "./residents.ts";
 import { judgeAccusation } from "./game.ts";
 

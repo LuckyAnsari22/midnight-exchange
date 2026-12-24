@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { validSignature, relayTwiml } from "../src/twilio.ts";
+import { validSignature } from "../src/call/signature.ts";
+import { relayTwiml } from "../src/call/twiml.ts";
 
 test("accepts a correct Twilio signature and rejects a wrong one", () => {
   const url = "https://x.example/twiml", params = { From: "+1555", CallSid: "CA1" };

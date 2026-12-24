@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { judgeAccusation, whoIs } from "../src/game.ts";
+import { judgeAccusation, whoIs } from "../src/legacy/game.ts";
 
 test("naming Dot with two clues convicts her", () => {
   const v = judgeAccusation("it was you, Dot", ["cut_inside", "key_time"]);
