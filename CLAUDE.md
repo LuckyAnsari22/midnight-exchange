@@ -24,15 +24,15 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 
 ## Where things go
 
-- `src/server.ts`: routes only. `src/call/`: one phone call and its Twilio messages.
+- `src/server.ts`: routes only. `src/call/`: one phone call and its Twilio messages. `director.ts` runs the story for both calls and the terminal.
 - `src/game/`: pure beat rules. `src/character/`: prompt and Claude. `src/safety/`: distress handling.
 - `src/store/`: saved data and limits. `src/live/`: events to screens.
 - `web/`: plain HTML and JavaScript modules, no framework, no build step.
-- `content/`: fixed lines, each with a source of `MY_WORDS` or `TODO_LUCKY`.
+- `content/`: fixed lines and small things, each with a source of `MY_WORDS` or `TODO_LUCKY`.
 
 ## Right now
 
-Midnight Exchange is gone. A placeholder character answers and chats. The beat rules exist in `src/game/beats.ts` but are not connected to calls, and there is no song or screen yet. His fixed lines in `src/` are placeholders too (`TODO_LUCKY`). Nothing has run on a live call, and `docs/SAFETY.md` must be finished before the number is public.
+The whole story plays, in the terminal and over `/relay`, with placeholder lines. Still missing: recorded clips (calls skip them, so the song is silent), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft, and `docs/SAFETY.md` must be finished before the number is public.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # Call script
 
-Under four minutes, eight beats, always in this order. The rules live in `src/game/beats.ts`. Code moves between beats; Claude only writes lines inside one.
+Under four minutes, eight beats, always in this order. The rules live in `src/game/beats.ts`. Code moves between beats; Claude only writes his reactions and answers. The full set of lines is in `content/lines.json`.
 
 Lines in quotes are placeholders from the plan or Lucky's build notes, not confirmed as Lucky's own words. Each needs a replacement from [MY_WORDS.md](MY_WORDS.md).
 
@@ -33,4 +33,4 @@ Simulated calls ran from about 2:20 to 3:40, assuming 5 seconds a line and a 30-
 
 ## Open questions
 
-1. What are the small things? The plan's one example is switching off the stove. TODO_LUCKY
+1. What are the small things? Only the stove comes from the plan. The window and the phone charger in `content/small-things.json` are stand-ins. TODO_LUCKY
