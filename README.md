@@ -4,7 +4,7 @@ A phone call with a character whose head is too crowded to listen. Forty murmurs
 
 Built for the **Twilio Voice AI Hackathon, Track 2**. It is a story game, not therapy.
 
-> **Status:** in progress. The call handling works in tests, and a placeholder character answers. The rules for the eight beats are written and tested but not connected to calls yet. The song and the screen are not built, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
+> **Status:** in progress. The whole story plays in the terminal with placeholder lines, and the same code answers calls. The clips, the song and the pixel screen are not made yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
 
 ## How it works
 
@@ -19,13 +19,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```powershell
 npm install
-copy .env.example .env
 npm run chat -- +15550000001
 npm test
 npm run typecheck
 ```
 
-Add your `ANTHROPIC_API_KEY` to `.env` before running the chat.
+The chat needs no keys: every line is a placeholder. To let Claude write his reactions, copy `.env.example` to `.env` and add your `ANTHROPIC_API_KEY`. Add `--screen` to see the screen events. Run it again with the same number to be a returning caller.
 
 ## Docs
 

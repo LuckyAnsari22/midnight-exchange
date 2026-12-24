@@ -13,17 +13,19 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 |---|---|---|
 | `src/server.ts` | HTTP routes, opens `/relay` | Add the screen and judges' page |
 | `src/config.ts` | Settings, and what production requires | |
-| `src/call/session.ts` | Runs one call, across reconnects | Let `src/game/beats.ts` drive it |
-| `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure, **not connected to calls yet** | Connect it to `session.ts` |
+| `src/call/session.ts` | One call's connection: Twilio messages, reconnects, saving | Send the play message, send screen events |
+| `src/call/director.ts` | Runs the story for calls and the terminal: timing, lines, interruptions | Replace the speech-time guess with measurements |
 | `src/call/relay-messages.ts`, `twiml.ts`, `signature.ts` | Twilio messages, markup, request signing | Add the play message |
-| `src/call/silence.ts` | Two gentle lines, then quiet | Follow the beats |
-| `src/character/llm.ts` | Streams Claude's lines. No tools | |
-| `src/character/prompt.ts` | Placeholder character | Write the real one |
-| `src/store/store.ts` | JSON file: hashed number, call count, date, daily usage | Add small-thing id, tape id, song progress |
+| `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
+| `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
+| `src/safety/distress.ts` | Spots distress by plain word matching. English only, unreviewed | Prompt 7 |
+| `src/content.ts`, `content/` | Fixed lines and small things | Replace every `TODO_LUCKY` |
+| `src/character/llm.ts`, `prompt.ts` | Claude writes single lines when asked. No tools | |
+| `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape id, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 
-Not written yet: `src/safety/`, `src/live/`, `web/`, `content/*.json`, `Dockerfile`, and the scripts `sim-call.ts`, `build-audio.ts` and `check-words.ts`.
+Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scripts `sim-call.ts`, `build-audio.ts` and `check-words.ts`.
 
 ## How a call behaves
 
@@ -34,14 +36,13 @@ Not written yet: `src/safety/`, `src/live/`, `web/`, `content/*.json`, `Dockerfi
 - **Privacy:** what a caller says is kept in memory until the call ends, and sent to Claude to write the reply. It is never saved or logged. Loading an old data file strips it.
 - **Tests:** `test/helpers/harness.ts` runs the real server against a fake Claude and plays Twilio's side.
 
-## Connecting the beats: what `session.ts` must do
+## How the story runs
 
-- Give each event the seconds since the call started, and make a random `code` for the screen.
-- Send `clip_finished` for the murmurs and the song. We have not found a Twilio message for this, so it may need a timer set to the clip's length. Without it the song never ends.
-- Send `silence` about once a second, with how long both sides have been quiet.
-- Wait for the farewell to finish before acting on `end_call`.
-- Not apply the call time limit while `state.paused` is true, so a distressed caller is never cut off.
-- Decide `remembered`, `wantsGame`, `aboutAi` and `distress` from the caller's words. The words themselves never enter the rules.
+- **Who writes what:** Claude writes only his reactions, his answers to questions, and support after distress. Everything else is a fixed line. If Claude fails or takes over 6 seconds, he says the fixed line instead.
+- **Timing:** Twilio does not report when speech or a clip finishes, so the director estimates it: 0.06 seconds per character, plus each clip's length. **This is a guess until a live call.**
+- **Talking too soon:** words spoken before the caller has heard his question do not move the story on. If they cut the question off, he asks it again.
+- **Clips:** none are recorded, so calls skip them. The terminal prints a note instead.
+- **Time limit:** never applies after distress. If the caller then stays silent for five minutes, the call ends.
 
 ## Twilio facts
 
@@ -53,6 +54,6 @@ Read in Twilio's docs on 2026-12-24. **None of it has been tested on a live call
 - **Short replies:** `ignoreBackchannel` stops short acknowledgements such as "yeah" and "okay" from interrupting. Our markup turns it on, so a caller's first word might not stop the noise. It can be changed mid-call.
 - **Reconnects:** `setup` carries `connectionType`, either `initial` or `reconnect`. Twilio says to load state by `sessionId`, which implies it stays the same, but does not say so outright. Close codes 1001, 1006, 1011, 1012 and 1013 trigger one.
 - **Signing:** the WebSocket handshake carries `X-Twilio-Signature`. The docs do not say whether it covers the `wss://` or `https://` address, so we accept either.
-- **Silence:** no event is sent. We need our own timer.
+- **Silence and endings:** no event is sent for silence, or when speech or a clip finishes. We time both ourselves.
 
 Sources: [TwiML](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay), [messages](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages), [changing settings mid-call](https://www.twilio.com/docs/voice/conversationrelay/dynamic-configuration), [best practices](https://www.twilio.com/docs/voice/conversationrelay/best-practices), [onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding)

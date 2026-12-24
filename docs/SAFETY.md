@@ -1,6 +1,6 @@
 # Safety
 
-**Draft. Not built, and the wording has not been checked against mental health guidance.** Prompt 7 in [PLAN.md](PLAN.md) covers that work. Do not open the line to the public before it is done.
+**Draft. A first version is built, but neither the word list nor the wording has been checked against mental health guidance.** Prompt 7 in [PLAN.md](PLAN.md) covers that work. Do not open the line to the public before it is done.
 
 ## Rules
 
@@ -22,4 +22,5 @@
 - [ ] The plain words he says when he drops the act
 - [ ] What to say when we don't know the caller's country
 - [ ] Ten test calls, including callers who are only joking
-- [ ] How `src/safety/distress.ts` decides, and what happens when it is unsure
+- [ ] A review of `src/safety/distress.ts`. It matches plain English phrases, so it misses other languages and indirect wording. When unsure it stops the game
+- [ ] A review of the `step_out`, `support` and `support_quiet` lines in `content/lines.json`
