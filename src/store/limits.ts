@@ -1,25 +1,29 @@
 import { config } from "../config.ts";
-import type { Store } from "./store.ts";
-
-const day = (d = new Date()) => d.toISOString().slice(0, 10);
+import { day, type Caller, type Store } from "./store.ts";
 
 export type Verdict = { ok: true } | { ok: false; reason: "caller_limit" | "global_budget" };
 
 /** Decide whether a new call may start. Call before answering with ConversationRelay. */
 export function admit(store: Store, callerId: string, now = new Date()): Verdict {
-  const u = (store.db.world.usage[day(now)] ??= { minutes: 0, perCaller: {} });
+  const u = store.usage(now);
   if (u.minutes >= config.globalDailyMinutes) return { ok: false, reason: "global_budget" };
   if ((u.perCaller[callerId] ?? 0) >= config.maxCallsPerCallerPerDay) return { ok: false, reason: "caller_limit" };
   return { ok: true };
 }
 
-/** `newCall` is false for later segments of a patched-through call, so one call counts once per caller. */
-export function recordCall(store: Store, callerId: string, seconds: number, newCall = true, now = new Date()) {
-  const u = (store.db.world.usage[day(now)] ??= { minutes: 0, perCaller: {} });
-  u.minutes += seconds / 60;
-  if (newCall) u.perCaller[callerId] = (u.perCaller[callerId] ?? 0) + 1;
+/** Count a new call, once, when it starts. A reconnect is not a new call. */
+export function countCall(store: Store, caller: Caller, now = new Date()) {
+  const u = store.usage(now);
+  u.perCaller[caller.id] = (u.perCaller[caller.id] ?? 0) + 1;
+  caller.callCount += 1;
+  caller.lastCallDate = day(now);
   store.save();
 }
 
-export const CLOSED_LINE =
-  "The exchange is shut for the night, caller. The lines are down. Ring me tomorrow.";
+/** Add a call's length to the daily budget when it ends. */
+export function addMinutes(store: Store, seconds: number, now = new Date()) {
+  store.usage(now).minutes += seconds / 60;
+  store.save();
+}
+
+export const CLOSED_LINE = "The line is resting for today. Please call again tomorrow.";

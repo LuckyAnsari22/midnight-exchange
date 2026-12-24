@@ -1,136 +1,138 @@
-import type { WebSocket } from "ws";
+import { WebSocket } from "ws";
 import { config } from "../config.ts";
-import type { Caller, Store } from "../store/store.ts";
-import { recordCall } from "../store/limits.ts";
-import { buildSystem, buildResident } from "../character/prompt.ts";
+import type { Store } from "../store/store.ts";
+import { addMinutes, countCall } from "../store/limits.ts";
+import { buildPrompt } from "../character/prompt.ts";
 import { respond, type Msg } from "../character/llm.ts";
 import { recordTtft } from "../metrics.ts";
-import { RESIDENTS, isPersona, type PersonaId } from "../legacy/residents.ts";
-import { summarize } from "../legacy/summary.ts";
-import { sendTelegram } from "../legacy/sms.ts";
-import type { SessionCtx } from "../legacy/tools.ts";
-import { textMessage, voiceMessage, endMessage } from "./relay-messages.ts";
+import { textMessage, endMessage } from "./relay-messages.ts";
 import { silenceWatch } from "./silence.ts";
 
-const NUDGE: Record<PersonaId, [string, string]> = {
-  dot: ["Still there, caller? The line's gone quiet.", "Static's all I'm getting. Ring me again."],
-  abel: ["Are you still with me, child?", "I'll leave you to your thoughts. Goodnight."],
-  harlan: ["Well? Cat got your tongue?", "Ah, to hell with it. I'm hanging up."],
-  mina: ["Hello? Did you fall in the river?", "Fine. I'm going. Bye."],
-};
+/** Twilio's three reconnect attempts take about 11 seconds. After this we treat the call as over. */
+const RECONNECT_GRACE_MS = 15_000;
 
-/** Run one ConversationRelay WebSocket: one phone call, or one segment of it. */
+/** Calls in progress by Twilio sessionId, so a reconnect finds its call. In memory only. */
+const calls = new Map<string, Call>();
+
+type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect" };
+type Call = ReturnType<typeof startCall>;
+
+/** Handle one ConversationRelay WebSocket. A call may use several if the connection drops. */
 export function handleCall(ws: WebSocket, store: Store) {
-  let caller: Caller | null = null;
-  let persona: PersonaId = "dot";
-  let seg = 0;
-  let history: Msg[] = [];
-  let system = "";
-  let abort = new AbortController();
-  let startedAt = Date.now();
-  let elapsedBefore = 0;
-  let timer: NodeJS.Timeout | undefined;
-  let phone: string | null = null; // raw number lives only in memory for this call, for the SMS
+  let call: Call | undefined;
+  ws.on("message", (raw) => {
+    const m = JSON.parse(String(raw));
+    if (m.type !== "setup") { call?.receive(m); return; }
+    const known = m.connectionType === "reconnect" ? calls.get(m.sessionId) : undefined;
+    if (known) { call = known; known.resume(ws); }
+    else call = startCall(ws, store, m);
+  });
+  ws.on("close", (code) => call?.disconnected(ws, code));
+}
+
+function startCall(socket: WebSocket, store: Store, setup: Setup) {
+  let ws = socket;
+  const history: Msg[] = [];             // what was said, kept only until the call ends
+  let speaking: Msg | null = null;       // the reply being written or heard, which an interruption cuts short
+  let writing: AbortController | null = null;
+  let waiting: string[] = [];            // messages held while the connection is down
   let spoken = 0;
-  let configWaiter: (() => void) | null = null;
-  const ctx: SessionCtx = {};
+  let ended = false;
+  let grace: NodeJS.Timeout | undefined;
+  const startedAt = Date.now();
 
-  const say = (token: string, last = false) => { spoken += token.length; ws.send(textMessage(token, last)); };
-  const elapsed = () => elapsedBefore + (Date.now() - startedAt) / 1000;
-
+  const send = (message: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(message); else waiting.push(message); };
+  const say = (token: string, last = false) => { spoken += token.length; send(textMessage(token, last)); };
   const speechWait = () => Math.min(6000, 400 + spoken * 60); // heuristic; tokens-played could replace it
 
-  const silence = silenceWatch({
-    waitMs: () => speechWait() + config.silenceSeconds * 1000,
-    line: (nudge) => NUDGE[persona][nudge],
-    say: (line) => say(line, true),
-    hangUp: () => endSession(),
-  });
-
-  /** In-session patch-through: change the TTS voice with a `config` message, keep the call and timer. */
-  const switchVoice = (to: PersonaId) => {
-    setTimeout(async () => {
-      const r = RESIDENTS[to];
-      ws.send(voiceMessage(r.tts.provider, r.tts.voice));
-      await new Promise<void>((res) => { configWaiter = res; setTimeout(res, 1500); }); // configUpdated, or give up waiting
-      configWaiter = null;
-      persona = to; seg += 1; ctx.handoff = undefined; history = [];
-      system = to === "dot" ? buildSystem(caller!, store.rumoursFor(caller!), { returning: true }) : buildResident(to, caller!);
-      await turn("*a plug clicks into the board*");
-    }, speechWait());
+  const startReply = () => {
+    const reply: Msg = { role: "assistant", content: "" };
+    history.push(reply);
+    speaking = reply;
+    return reply;
   };
+  /** Speak a fixed line and remember it like any other reply. */
+  const sayLine = (line: string) => { startReply().content = line; say(line, true); };
 
-  /** Give queued speech time to play (unverified heuristic), then end the relay session. */
-  const endSession = (handoff?: PersonaId) => {
-    const wait = speechWait();
-    setTimeout(() => ws.send(endMessage(handoff ? { persona: handoff, elapsed: elapsed(), seg } : undefined)), wait);
-  };
+  const silence = silenceWatch({ waitMs: () => speechWait() + config.silenceSeconds * 1000, say: sayLine });
 
   async function turn(userText: string) {
-    if (!caller) return;
-    abort = new AbortController();
+    writing?.abort();
+    const mine = (writing = new AbortController());
     history.push({ role: "user", content: userText });
+    const asked = [...history];
+    const reply = startReply();
     spoken = 0;
     silence.stop();
     const t0 = Date.now();
-    let first = true;
     try {
-      const added = await respond({ system, history, store, caller, ctx, persona, signal: abort.signal,
-        onText: (t) => { if (first) { first = false; recordTtft(Date.now() - t0); } say(t); } });
+      await respond({ system, history: asked, signal: mine.signal, onText: (t) => {
+        if (mine.signal.aborted) return;
+        if (!reply.content) recordTtft(Date.now() - t0);
+        reply.content += t;
+        say(t);
+      } });
+      if (mine.signal.aborted) return;
       say("", true);
-      history.push(...added);
-      if (ctx.ended) endSession();                 // case closed: hang up after the ending speech
-      else if (ctx.handoff) config.patchMode === "handoff" ? endSession(ctx.handoff) : switchVoice(ctx.handoff);
-      else silence.arm();
     } catch (e: any) {
-      if (abort.signal.aborted) return;
-      console.error("llm error", e?.message);
-      say("The line's gone to static. Say that again?", true);
+      if (mine.signal.aborted) return;
+      console.error("llm error", e?.status ?? e?.name); // never the message: it could quote the caller
+      sayLine("Sorry, I lost that. Say it again?");
     }
+    writing = null;
+    if (ws.readyState === WebSocket.OPEN) silence.arm();
   }
 
-  ws.on("message", async (raw) => {
-    const m = JSON.parse(String(raw));
-    switch (m.type) {
-      case "setup": {
-        phone = m.from ?? null;
-        const p = m.customParameters ?? {};
-        persona = isPersona(p.persona) ? p.persona : "dot";
-        seg = Number(p.seg) || 0;
-        elapsedBefore = Number(p.elapsed) || 0;
-        caller = store.caller(m.from ?? "unknown");
-        const returning = caller.callCount > 0;
-        if (seg === 0) store.startCall(caller);
-        const heard = persona === "dot" ? store.rumoursFor(caller) : [];
-        heard.forEach((r) => store.markHeard(caller!, r));
-        system = persona === "dot" ? buildSystem(caller, heard, { returning }) : buildResident(persona, caller);
-        startedAt = Date.now();
-        const left = Math.max(5, config.maxCallSeconds - elapsedBefore);
-        timer = setTimeout(() => { say("That's my hour, caller. Ring again.", true); endSession(); }, left * 1000);
-        await turn(seg === 0 ? "*the line clicks open*" : "*a plug clicks into the board*");
-        break;
-      }
-      case "prompt":
-        if (m.last !== false && !ctx.handoff && !ctx.ended) { silence.reset(); abort.abort(); await turn(m.voicePrompt); }
-        break;
-      case "interrupt": {
-        abort.abort();
-        // Keep memory honest: they only "said" what the caller actually heard.
-        const last = [...history].reverse().find((h) => h.role === "assistant");
-        if (last && m.utteranceUntilInterrupt) last.content = m.utteranceUntilInterrupt;
-        break;
-      }
-      case "info": if (m.name === "configUpdated") configWaiter?.(); break;
-      case "error": console.error("relay error", m.description); break;
-    }
-  });
+  /** Keep memory honest: he only said what the caller heard. Touches the current reply, never an earlier one. */
+  function interrupted(heard: string | undefined) {
+    writing?.abort();
+    writing = null;
+    if (speaking && heard !== undefined) speaking.content = heard.trim();
+    speaking = null;
+  }
 
-  ws.on("close", async () => {
-    clearTimeout(timer); silence.stop();
-    if (!caller) return;
-    recordCall(store, caller.id, (Date.now() - startedAt) / 1000, seg === 0);
-    if (!ctx.handoff) caller.summary = await summarize(history, caller.summary, caller.callCount);
-    store.save();
-    if (ctx.telegram && phone) await sendTelegram(phone, ctx.telegram);
-  });
+  function finish(at = Date.now()) {
+    clearTimeout(limit); clearTimeout(grace); silence.stop();
+    writing?.abort();
+    if (setup.sessionId) calls.delete(setup.sessionId);
+    addMinutes(store, (at - startedAt) / 1000);
+  }
+
+  const call = {
+    receive(m: any) {
+      if (ended) return;
+      if (m.type === "prompt" && m.last !== false) { silence.reset(); void turn(m.voicePrompt); }
+      else if (m.type === "interrupt") { interrupted(m.utteranceUntilInterrupt); silence.arm(); }
+      else if (m.type === "error") console.error("relay error", m.description);
+    },
+    /** Twilio reconnected after a drop: carry on with the same call. */
+    resume(next: WebSocket) {
+      clearTimeout(grace);
+      ws = next;
+      waiting.splice(0).forEach((m) => ws.send(m));
+      if (!writing && !ended) silence.arm();
+    },
+    disconnected(from: WebSocket, code: number) {
+      if (from !== ws) return; // an old socket closing after we already resumed on a new one
+      silence.stop();
+      if (code === 1000 || ended) return finish();
+      const droppedAt = Date.now();
+      grace = setTimeout(() => finish(droppedAt), RECONNECT_GRACE_MS);
+    },
+  };
+
+  const caller = store.caller(setup.from ?? "unknown");
+  // A reconnect we don't recognise means our server restarted mid-call. It is still not a new call.
+  const reconnect = setup.connectionType === "reconnect";
+  if (!reconnect) countCall(store, caller);
+  const system = buildPrompt(caller.callCount);
+  if (setup.sessionId) calls.set(setup.sessionId, call);
+  const limit = setTimeout(() => {
+    writing?.abort(); silence.stop();
+    ended = true;
+    sayLine("We're out of time for this call. Thank you for ringing.");
+    setTimeout(() => send(endMessage()), speechWait());
+  }, config.maxCallSeconds * 1000);
+  void turn(reconnect ? "*the line drops, then comes back*" : "*the line clicks open*");
+  return call;
 }
