@@ -124,7 +124,7 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 - `carry`: TODO_LUCKY. They still haven't answered, and that's fine. How do you carry on?
 - `resume`: TODO_LUCKY. After a serious moment, they ask for the song again. What do you say?
 
-These four must work before Lucky has written anything, so `lines.json` holds plain drafts. They still need your yes, and the last three need the review in [SAFETY.md](SAFETY.md).
+`i_am_ai` has a working draft, because she must always be able to say it. It still needs your yes.
 
 - `i_am_ai`: TODO_LUCKY. Is this how you want her to say she is an AI character based on a real person's life?
 - `step_out`, `support`, `support_quiet`: fixed text, kept in `docs/SAFETY.md` and nowhere else.
