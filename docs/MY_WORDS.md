@@ -4,7 +4,7 @@ Only things Lucky has actually said, word for word. Nobody improves them or adds
 
 ## Confirmed phrases
 
-Approved by Lucky on 2026-12-25, from the first six interview questions.
+Approved by Lucky on 2026-12-25, from the 12 interview questions.
 
 **Missing what someone said**
 - “I didn't take in any of that”
@@ -44,6 +44,44 @@ Approved by Lucky on 2026-12-25, from the first six interview questions.
 **Picking up the phone to a friend**
 - “Hi, what are you doing?”
 
+**An ordinary morning**
+- “what all to put in my bag”
+- “what are things to keep?”
+- “Is my bottle filled or not?”
+- “Am I looking good enough or not?”
+- “Where all I'll be seating for the day?”
+- “Do I need to carry my hoodie or not?”
+- “do I need to carry some cash or not?”
+- “do I need to talk to people”
+- “facing people is one of the difficulties”
+
+**Being asked for an opinion**
+- “I don't remember my favorite song, but um, the one I'm listening to right now is good.”
+- “Or is it bad?”
+- “it depends”
+- “I have this much of time only”
+- “I can't go that place because that is very crowded”
+
+**Asking a friend to remember something**
+- “यार मैं तो ये चीज़ भूल जाऊंगी but can you make me remember this thing at this point of time”
+- “call me at this point and I'll know that I had to do that work”
+
+**When the friend remembered**
+- “Yeah, thanks for reminding me.”
+- “It is so lovely to keep you as my friend.”
+- “You're really a friend in need.”
+
+**Asking someone to say it again**
+- “Sorry, I didn't hear that. I was zoned out. Can you repeat it again for me?”
+- “I just remember this thing.”
+- “rest of it I wasn't really remembering or listening”
+- “So please do that.”
+
+**Saying goodbye**
+- “I'm getting a call”
+- “I need to grab some food”
+- “I'll talk to you later”
+
 ## Did you say these?
 
 These are in the plan, which calls its script lines placeholders. Move one up only if it is really yours.
@@ -53,6 +91,5 @@ These are in the plan, which calls its script lines placeholders. Move one up on
 
 ## Still needed
 
-- [ ] Interview questions 7 to 12
-- [ ] Ordinary racing thoughts, such as errands, in Lucky's own words
+- [ ] The lines these phrases don't cover. `npm run words` lists them
 - [ ] A memory of Dad's music, only if one comes back. Dad does make music
