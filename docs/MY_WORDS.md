@@ -34,7 +34,7 @@ Approved by Lucky on 2026-12-25, from the first six interview questions.
 - “I feel like someone is scolding me indirectly”
 - “in his radio, the Marshall one”
 - “I'm not living in the moment, but self reflecting and self doubting”
-- “Don't know. I don't remember.” (asked for a memory of his dad's music)
+- “Don't know. I don't remember.” (asked for a memory of Dad's music)
 
 **What helps**
 - “scroll Pinterest”
@@ -54,5 +54,5 @@ These are in the plan, which calls its script lines placeholders. Move one up on
 ## Still needed
 
 - [ ] Interview questions 7 to 12
-- [ ] Ordinary racing thoughts, such as errands, in the words his head uses
-- [ ] A memory of his dad's music, only if one comes back. His dad does make music
+- [ ] Ordinary racing thoughts, such as errands, in Lucky's own words
+- [ ] A memory of Dad's music, only if one comes back. Dad does make music
