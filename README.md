@@ -4,7 +4,7 @@ A phone call with a character whose head is too crowded to listen. Forty murmurs
 
 Built for the **Twilio Voice AI Hackathon, Track 2**. It is a story game, not therapy.
 
-> **Status:** in progress. The whole story plays in the terminal, with most of her lines still to be written, and the same code answers calls. The clips, the song and the pixel screen are not made yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
+> **Status:** in progress. The whole story plays in the terminal, with some of her lines still to be written, and the same code answers calls. The clips, the song and the pixel screen are not made yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
 
 ## How it works
 

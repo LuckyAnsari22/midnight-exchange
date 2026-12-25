@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { dial, fakeClaude, orphanedToolResults, startServer, textOf, type Fake, type Running } from "./helpers/harness.ts";
-import { spoken, withoutGaps } from "../src/content.ts";
+import { SMALL_THINGS, spoken, withoutGaps } from "../src/content.ts";
 
 // Claude writes only her reactions ("One two three." here). Every other line is fixed.
 let claude: Fake, server: Running;
@@ -9,7 +9,7 @@ before(async () => { claude = await fakeClaude(); server = await startServer({ A
 after(async () => { await server.stop(); claude.close(); });
 
 const text = (key: string) => spoken(key);
-const smallThing = (m: { token?: string }) => m.token === spoken("reached.small_thing", "stove");
+const smallThing = (m: { token?: string }) => m.token === spoken("reached.small_thing", SMALL_THINGS[0].id);
 const assistant = () => claude.requests.at(-1)!.filter((m) => m.role === "assistant").map(textOf);
 const users = () => claude.requests.at(-1)!.filter((m) => m.role === "user").map(textOf);
 const callers = () => Object.values(server.state().callers as Record<string, any>);
@@ -119,5 +119,5 @@ test("if Claude fails she says the fixed line, and nothing the caller said is sa
   await call.until("the small thing", smallThing);
   await call.hangUp();
   assert.doesNotMatch(JSON.stringify(server.state()) + server.output(), /secret/);
-  assert.equal(callers().at(-1).smallThing, "stove");
+  assert.equal(callers().at(-1).smallThing, SMALL_THINGS[0].id);
 });

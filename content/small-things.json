@@ -1,4 +1,4 @@
 [
-  { "id": "stove", "source": "TODO_LUCKY", "text": "switch off the stove", "question": "The plan has “switch off the stove”. Is that one you have really forgotten?", "listenFor": ["stove", "gas", "cooker"] },
-  { "id": "second", "source": "TODO_LUCKY", "text": "", "question": "What is another small thing you keep forgetting?", "listenFor": [] }
+  { "id": "assignment", "source": "MY_WORDS", "text": "submit an assignment", "listenFor": ["assignment", "submit", "homework"] },
+  { "id": "ramen", "source": "MY_WORDS", "text": "eat ramen", "listenFor": ["ramen", "noodle"] }
 ]
