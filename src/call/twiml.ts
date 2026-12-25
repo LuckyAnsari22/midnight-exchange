@@ -9,9 +9,12 @@ export function relayTwiml(): string {
     ttsProvider: config.ttsProvider,
     voice: config.voice,
     transcriptionProvider: "Deepgram",
-    interruptible: "speech",
+    interruptible: "any",           // speech or a key press stops her
+    reportInputDuringAgentSpeech: "any", // default is none, which would hide distress during the song
+    partialPrompts: "true",         // we hear about speech as it starts, not when it ends
+    events: "speaker-events tokens-played", // when her voice starts and stops, and what was heard
     interruptSensitivity: "medium",
-    ignoreBackchannel: "true",
+    ignoreBackchannel: "false",     // so "okay" stops the noise; session.ts turns it on afterwards
     echoPromptFiltering: "true",
     profanityFilter: "false",       // default is true
     applicationReconnect: "true",   // default is false; session.ts resumes the call by sessionId

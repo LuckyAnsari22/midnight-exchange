@@ -127,7 +127,8 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 These four must work before Lucky has written anything, so `lines.json` holds plain drafts. They still need your yes, and the last three need the review in [SAFETY.md](SAFETY.md).
 
 - `i_am_ai`: TODO_LUCKY. Is this how you want her to say she is an AI character based on a real person's life?
-- `step_out`, `support` (**Claude**), `support_quiet`: TODO_LUCKY. Are these the right plain words once the wording has been checked?
+- `step_out`, `support`, `support_quiet`: fixed text, kept in `docs/SAFETY.md` and nowhere else.
+- `thinking`, `missing_piece`, `missing_song`: TODO_LUCKY. Said when Claude is slow, or a clip is missing.
 
 | The caller might | What happens |
 |---|---|

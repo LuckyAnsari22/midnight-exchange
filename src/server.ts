@@ -6,13 +6,19 @@ import { admit, CLOSED_LINE } from "./store/limits.ts";
 import { relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { handleCall } from "./call/session.ts";
+import { clipFile, clipLengths } from "./call/clips.ts";
+import { watch } from "./live/hub.ts";
+import { LINES, SAFETY_LINES } from "./content.ts";
 import { ttftSummary } from "./metrics.ts";
 
-const problems = productionProblems();
+const problems = productionProblems(process.env, SAFETY_LINES.filter((key) => !LINES[key].text));
 if (problems.length) {
   console.error(`Refusing to start in production:\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
+
+const missing = Object.entries(clipLengths()).filter(([, seconds]) => !seconds).map(([clip]) => clip);
+if (missing.length) console.warn(`No clip for: ${missing.join(", ")}. She has a line for each.`);
 
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
@@ -32,6 +38,12 @@ const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
   if (path === "/health") { res.end("ok"); return; }
   if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ttft_ms: ttftSummary() })); return; }
+
+  if (path === "/live") { watch(res); return; }
+  if (path.startsWith("/audio/")) {
+    const clip = clipFile(path);
+    if (clip) { res.setHeader("content-type", "audio/wav"); res.end(clip); return; }
+  }
 
   if (path === "/twiml" && req.method === "POST") {
     const params = await readForm(req);

@@ -22,8 +22,8 @@
   "nudge": { "source": "TODO_LUCKY", "text": "", "question": "The other person has gone quiet. What do you say so they don't feel rushed?" },
   "carry": { "source": "TODO_LUCKY", "text": "", "question": "They still haven't answered, and that's fine. How do you carry on?" },
   "resume": { "source": "TODO_LUCKY", "text": "", "question": "After a serious moment, they ask for the song again. What do you say?" },
-  "i_am_ai": { "source": "TODO_LUCKY", "text": "I'm an AI character, based on a real person's life. Okay. Where were we?", "question": "Is this how you want her to say she is an AI character based on a real person's life?" },
-  "step_out": { "source": "TODO_LUCKY", "text": "I'm stopping the game, because what you said matters more. I'm an AI, so I can't help the way a person can. If you might be in danger, please call your local emergency number now, or someone you trust. I'm still on the line. If you want the song again, just say, back to the song.", "question": "Are these the right plain words once the wording has been checked?" },
-  "support": { "source": "TODO_LUCKY", "text": "I'm listening. Is there someone you trust who could be with you right now?", "question": "Are these the right plain words once the wording has been checked?" },
-  "support_quiet": { "source": "TODO_LUCKY", "text": "I'm still on the line. You don't have to say anything.", "question": "Are these the right plain words once the wording has been checked?" }
+  "thinking": { "source": "TODO_LUCKY", "text": "", "question": "You need a second before you can answer someone. What do you say while you think?" },
+  "missing_piece": { "source": "TODO_LUCKY", "text": "", "question": "A bit of the song comes back to you, but only in your head. How do you tell the other person?" },
+  "missing_song": { "source": "TODO_LUCKY", "text": "", "question": "The whole song is back in your head, but they can't hear it. What do you say?" },
+  "i_am_ai": { "source": "TODO_LUCKY", "text": "I'm an AI character, based on a real person's life. Okay. Where were we?", "question": "Is this how you want her to say she is an AI character based on a real person's life?" }
 }
