@@ -30,7 +30,8 @@ Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and
 | Test | Pass | Result |
 |---|---|---|
 | Play a clip | It is heard clearly on a phone | |
-| File formats | We know which ones work | |
+| File formats | Our WAV plays. If not, try MP3 | |
+| Listen to `noise` and `piece-2` on a phone speaker | The noise is full but not painful, and the bass can be heard | |
 | Speak over the clip | It stops at once and our server gets a message | |
 | Say only “hello”, “yeah” or “okay” over it | It still stops | |
 | Clip, then speech, then clip | They stay in order, with no long gaps | |

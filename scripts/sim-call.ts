@@ -13,7 +13,7 @@ import { silentWav } from "../src/call/clips.ts";
 import { dial, fakeClaude, HOST, startServer } from "../test/helpers/harness.ts";
 
 const CHARS_PER_SECOND = 15;
-const CLIPS = { murmurs: 6, drums: 3, bass: 3, melody: 3, song: 20 };
+const CLIPS = { noise: 9, "piece-1": 6, "piece-2": 6, song: 25 };
 export const CALLERS = ["chatty", "silent", "rambling", "interrupting", "dropped", "distressed", "hinting"] as const;
 export type Caller = (typeof CALLERS)[number];
 export interface SimOptions { speed?: number; clips?: boolean; events?: boolean; rejectVoice?: boolean; claude?: "fake" | "slow" | "down" | "real"; show?: (line: string) => void }
@@ -52,7 +52,7 @@ export async function simulate(who: Caller, port: number, o: SimOptions = {}): P
       speech.text += m.token; speech.last = m.last;
       if (m.preemptible !== true) problems.push("speech that a newer turn could not replace");
     } else if (m.type === "play") {
-      const name = /\/audio\/(\w+)\.wav$/.exec(m.source)?.[1] ?? "?";
+      const name = /\/audio\/([\w-]+)\.wav$/.exec(m.source)?.[1] ?? "?";
       if (!m.source.startsWith(`https://${HOST}/`)) problems.push(`a clip Twilio could not reach: ${m.source}`);
       stopSpeech("silenced"); clip = null;
       if (name === "hush") { if (soundAt !== null && hushedAfter === null) hushedAfter = now() - soundAt; note("(silence)"); }

@@ -3,3 +3,9 @@ dist/
 .env
 data/*.json
 *.log
+# Audio stays off GitHub until assets/audio/LICENSE-AUDIO.md records permission. npm run audio makes the rest.
+assets/audio/raw/**
+assets/audio/built/**
+assets/audio/preview/
+!assets/audio/raw/.gitkeep
+!assets/audio/built/.gitkeep

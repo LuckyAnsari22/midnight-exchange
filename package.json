@@ -9,6 +9,7 @@
     "start": "tsx --env-file=.env src/server.ts",
     "chat": "tsx --env-file-if-exists=.env scripts/chat.ts",
     "words": "tsx scripts/check-words.ts",
+    "audio": "tsx --env-file-if-exists=.env scripts/build-audio.ts",
     "sim": "tsx --env-file-if-exists=.env scripts/sim-call.ts",
     "compare": "tsx --env-file-if-exists=.env scripts/compare-models.ts",
     "test": "tsx --test test/*.test.ts",

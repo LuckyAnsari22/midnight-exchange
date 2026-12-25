@@ -1,11 +1,29 @@
-/** Recorded clips: assets/audio/built/<clip>.wav. We read each one's real length from its header. */
+/** The clips scripts/build-audio.ts makes, in assets/audio/built. We read each one's real length from its header. */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { config } from "../config.ts";
 import type { Clip } from "../game/events.ts";
 
-const NAMES: Clip[] = ["murmurs", "drums", "bass", "melody", "song"];
-const file = (clip: Clip) => join(config.audioDir, `${clip}.wav`);
+/** Which file each clip is. The melody has none: winning it starts the whole song. */
+export const FILE_OF: Record<Clip, string> = { murmurs: "noise", drums: "piece-1", bass: "piece-2", song: "song" };
+/** Everything the build makes. The click is for the screen: a lamp going quiet. */
+export const FILES = [...Object.values(FILE_OF), "click"];
+const path = (name: string) => join(config.audioDir, `${name}.wav`);
+
+export type Manifest = Record<string, { digest: string; placeholder: string[] }>;
+export const digest = (b: Buffer) => createHash("sha256").update(b).digest("hex").slice(0, 16);
+/** Why these clips must not ship. Empty when every one was built from real recordings. */
+export function audioProblems(dir: string, allowMissing = false): string[] {
+  const list = join(dir, "manifest.json");
+  const manifest: Manifest = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
+  return FILES.flatMap((name) => {
+    const at = join(dir, `${name}.wav`);
+    if (!existsSync(at)) return allowMissing ? [] : [`${name} is missing. Run npm run audio.`];
+    if (manifest[name]?.digest !== digest(readFileSync(at))) return [`${name} was not made by npm run audio, so nobody knows if it is real.`];
+    return manifest[name].placeholder.length ? [`${name} is a placeholder. Missing: ${manifest[name].placeholder.join(", ")}.`] : [];
+  });
+}
 
 /** Seconds of sound in a WAV file, or null if it isn't one. */
 export function wavSeconds(b: Buffer): number | null {
@@ -34,11 +52,10 @@ const hush = silentWav(0.1);
 
 /** Length of each clip. Null means it is missing or unreadable, so she has a line for it instead. */
 export const clipLengths = () =>
-  Object.fromEntries(NAMES.map((c) => [c, existsSync(file(c)) ? wavSeconds(readFileSync(file(c))) : null])) as Record<Clip, number | null>;
-export const clipUrl = (name: Clip | typeof HUSH) => `https://${config.publicHost}/audio/${name}.wav`;
-export function clipFile(path: string): Buffer | null {
-  const name = /^\/audio\/([a-z]+)\.wav$/.exec(path)?.[1];
+  Object.fromEntries(Object.entries(FILE_OF).map(([clip, name]) => [clip, existsSync(path(name)) ? wavSeconds(readFileSync(path(name))) : null])) as Record<Clip, number | null>;
+export const clipUrl = (clip: Clip | typeof HUSH) => `https://${config.publicHost}/audio/${clip === HUSH ? HUSH : FILE_OF[clip]}.wav`;
+export function clipFile(url: string): Buffer | null {
+  const name = /^\/audio\/([a-z0-9-]+)\.wav$/.exec(url)?.[1] ?? "";
   if (name === HUSH) return hush;
-  const clip = NAMES.find((c) => c === name);
-  return clip && existsSync(file(clip)) ? readFileSync(file(clip)) : null;
+  return FILES.includes(name) && existsSync(path(name)) ? readFileSync(path(name)) : null;
 }

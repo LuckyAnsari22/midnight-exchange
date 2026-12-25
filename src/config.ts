@@ -20,7 +20,7 @@ export const config = {
 };
 
 /** Reasons this server must not take real calls. Empty when it is safe to start. */
-export function productionProblems(env: NodeJS.ProcessEnv, safetyGaps: string[]): string[] {
+export function productionProblems(env: NodeJS.ProcessEnv, safetyGaps: string[], audio: string[]): string[] {
   if (env.NODE_ENV !== "production") return [];
   const problems: string[] = [];
   if (!env.TWILIO_AUTH_TOKEN) problems.push("TWILIO_AUTH_TOKEN is missing, so anyone could place calls on your account.");
@@ -28,5 +28,6 @@ export function productionProblems(env: NodeJS.ProcessEnv, safetyGaps: string[])
     problems.push("CALLER_HASH_SALT is missing or still the example, so caller numbers could be worked out from their hashes.");
   if (env.SIM_SPEED) problems.push("SIM_SPEED is set. It is only for simulated calls.");
   if (safetyGaps.length) problems.push(`docs/SAFETY.md has no verified text for ${safetyGaps.join(", ")}, so a caller in distress would hear a placeholder.`);
+  problems.push(...audio.map((a) => `Audio: ${a}`));
   return problems;
 }

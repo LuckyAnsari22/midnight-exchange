@@ -13,7 +13,7 @@ import { Store } from "../src/store/store.ts";
 import type { Beat, Clip } from "../src/game/events.ts";
 
 const CLIPS: Record<Clip, string> = {
-  murmurs: "forty murmurs, all at once", drums: "drums", bass: "bass joins", melody: "melody joins", song: "the whole song plays",
+  murmurs: "forty murmurs, all at once", drums: "drums", bass: "drums and bass", song: "the whole song plays",
 };
 const store = new Store();
 const caller = store.caller(process.argv.slice(2).find((a) => a.startsWith("+")) ?? "+15550000001");
@@ -40,7 +40,7 @@ const finish = () => {
 const director = createDirector({
   code: randomUUID().slice(0, 8), lastSmallThing: caller.smallThing, limitSeconds: 1800,
   now: () => (Date.now() - startedAt) / 1000,
-  clipSeconds: { murmurs: 2, drums: 0, bass: 0, melody: 0, song: 4 },
+  clipSeconds: { murmurs: 2, drums: 0, bass: 0, song: 4 },
   judge: useClaude ? (recent) => claudeSeesDistress(recent) : null,
   write: useClaude ? (w) => respond({ ...w, callCount: caller.callCount }) : null,
   out: {

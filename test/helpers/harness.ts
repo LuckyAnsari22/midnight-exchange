@@ -79,7 +79,7 @@ export async function startServer(env: Record<string, string> = {}) {
   const port = await freePort();
   const dataFile = join(tmpdir(), `one-line-${randomUUID()}.json`);
   const child = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
-    env: { ...process.env, PORT: String(port), PUBLIC_HOST: HOST, DATA_FILE: dataFile, ANTHROPIC_API_KEY: "fake", TWILIO_AUTH_TOKEN: TOKEN, CALLER_HASH_SALT: "test-salt", NODE_ENV: "test", ...env },
+    env: { ...process.env, PORT: String(port), PUBLIC_HOST: HOST, DATA_FILE: dataFile, AUDIO_DIR: join(tmpdir(), "one-line-no-clips"), ANTHROPIC_API_KEY: "fake", TWILIO_AUTH_TOKEN: TOKEN, CALLER_HASH_SALT: "test-salt", NODE_ENV: "test", ...env },
   });
   let output = ""; child.stdout.on("data", (d) => (output += d)); child.stderr.on("data", (d) => (output += d));
   const exited = new Promise<number | null>((r) => child.on("exit", r));

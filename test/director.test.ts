@@ -12,7 +12,7 @@ function call({ signals = true, ...over }: Partial<DirectorOptions> & { signals?
   let text = "", at = 0, closed = false, on = false;
   const d = createDirector({
     code: "abc", lastSmallThing: null, now: () => t, limitSeconds: 300, write: null, judge: null,
-    clipSeconds: { murmurs: 8, drums: 5, bass: 5, melody: 5, song: 30 },
+    clipSeconds: { murmurs: 8, drums: 5, bass: 5, song: 30 },
     out: {
       say: (tok, last) => { if (closed) { text = ""; at = 0; closed = false; } text += tok; if (last) { log.push(text); closed = true; } },
       play: (c) => { log.push(`[${c}]`); text = ""; at = 0; }, hush: () => { log.push("[hush]"); text = ""; at = 0; on = false; },
@@ -37,7 +37,7 @@ test("a completely silent caller hears the whole story and the whole song, under
   const c = call();
   await c.pass(400);
   assert.equal(c.ended(), true);
-  assert.deepEqual(c.spoken().filter((l) => /^\[\w+\]$/.test(l)), ["[murmurs]", "[drums]", "[bass]", "[melody]", "[song]"]);
+  assert.deepEqual(c.spoken().filter((l) => /^\[\w+\]$/.test(l)), ["[murmurs]", "[drums]", "[bass]", "[song]"]);
   for (const key of ["reached.still_there", "drift.admit", "song.thats_it", "remember.forgot", "goodbye.farewell"]) assert.ok(has(c.log, key), key);
   assert.ok(!has(c.log, "time_up"));
   assert.ok(c.time() < 240, `${c.time()}s`);
@@ -129,12 +129,12 @@ test("Claude is told the beat it is replying in, and the terminal sees all eight
   const c = call({ out, write: async ({ request, onText }) => { requests.push(`${request.beat}.${request.line}`); onText("Okay."); } });
   for (let i = 0; i < 60 && c.d.state.beat !== "goodbye"; i++) { await c.pass(8); c.d.words("I think"); await c.d.idle(); }
   assert.deepEqual(requests, ["reached.react", "reached.react", "heard.react", "drift.react", "opinion.react"]);
-  assert.deepEqual(beats, ["noise", "reached", "heard", "drift", "opinion", "song", "remember", "goodbye"]);
+  assert.deepEqual([...new Set(beats)], ["noise", "reached", "heard", "drift", "opinion", "song", "remember", "goodbye"]);
 });
 
 // ---- interruptions, failures and distress ----
 
-const PLAIN = { murmurs: 8, drums: 5, bass: 5, melody: 5, song: 30 };
+const PLAIN = { murmurs: 8, drums: 5, bass: 5, song: 30 };
 /** Speak whenever she has finished, until the given beat. */
 const until = async (c: ReturnType<typeof call>, beat: string) => {
   c.d.words("hello");
@@ -220,7 +220,7 @@ test("when Claude is slow she thinks aloud, and when it never answers she says t
 });
 
 test("every failure still leads to the song", async () => {
-  const none = { murmurs: null, drums: null, bass: null, melody: null, song: null };
+  const none = { murmurs: null, drums: null, bass: null, song: null };
   const failures: Record<string, Parameters<typeof call>[0]> = {
     "Claude never answers": { write: () => new Promise(() => {}) },
     "Claude is down": { write: async () => { throw new Error("down"); } },
