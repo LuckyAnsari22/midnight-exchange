@@ -28,7 +28,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 
-Not written yet: `web/`, the real recordings, and `Dockerfile`.
+Not written yet: the finished screen (`web/board/` has only the rough room in three palettes), the real recordings, and `Dockerfile`.
 
 ## How a call behaves
 

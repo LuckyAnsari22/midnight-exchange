@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Line at a Time</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  canvas { display: block; image-rendering: pixelated; }
+  #told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+<canvas id="stage" aria-hidden="true"></canvas>
+<p id="told" role="status"></p>
+<script type="module" src="board.js"></script>
+</html>

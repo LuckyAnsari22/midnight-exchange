@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { readFileSync } from "node:fs";
 import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
@@ -20,6 +21,8 @@ if (problems.length) {
 const missing = Object.entries(clipLengths()).filter(([, seconds]) => !seconds).map(([clip]) => clip);
 if (missing.length) console.warn(`No clip for: ${missing.join(", ")}. She has a line for each.`);
 
+/** The pixel screen. Only these files are served. */
+const BOARD: Record<string, string> = { "index.html": "text/html", "board.js": "text/javascript", "room.js": "text/javascript", "palettes.js": "text/javascript" };
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
 
@@ -40,6 +43,11 @@ const http = createServer(async (req, res) => {
   if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ttft_ms: ttftSummary() })); return; }
 
   if (path === "/live") { watch(res); return; }
+  if (path === "/board") { res.statusCode = 301; res.setHeader("location", "/board/"); res.end(); return; }
+  if (path.startsWith("/board/")) {
+    const file = path.slice(7) || "index.html", type = Object.hasOwn(BOARD, file) && BOARD[file];
+    if (type) { res.setHeader("content-type", `${type}; charset=utf-8`); res.setHeader("cache-control", "no-cache"); res.end(readFileSync(new URL(`../web/board/${file}`, import.meta.url))); return; }
+  }
   if (path.startsWith("/audio/")) {
     const clip = clipFile(path);
     if (clip) {
