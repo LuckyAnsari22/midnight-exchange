@@ -1,20 +1,20 @@
 import { readFileSync } from "node:fs";
 import type { Beat, Line } from "./game/events.ts";
 
-/** An empty `text` is a gap: Lucky hasn't said it yet, and `question` is what to ask him. */
+/** An empty `text` is a gap: Lucky hasn't said it yet, and `question` is what to ask. */
 export interface Script { text: string; source: "MY_WORDS" | "TODO_LUCKY"; question?: string }
 export interface SmallThing extends Script { id: string; listenFor: string[] }
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 export const LINES: Record<string, Script> = JSON.parse(read("content/lines.json"));
 export const ALL_SMALL_THINGS: SmallThing[] = JSON.parse(read("content/small-things.json"));
-/** Only the ones he can actually ask for. */
+/** Only the ones she can actually ask for. */
 export const SMALL_THINGS = ALL_SMALL_THINGS.filter((t) => t.text);
 
 export const fill = (text: string, thing: string) =>
   text.replaceAll("{smallThing}", thing).replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase());
 
-/** What he says for a line. A gap is said out loud as a gap, never papered over. */
+/** What she says for a line. A gap is said out loud as a gap, never papered over. */
 export function spoken(key: string, smallThing?: string): string {
   const { text, question } = LINES[key];
   const thing = SMALL_THINGS.find((t) => t.id === smallThing)?.text ?? "";

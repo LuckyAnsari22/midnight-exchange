@@ -8,7 +8,7 @@ let client: Anthropic | undefined;
 
 /**
  * Pass text on until the limit, then return false. The limit holds even if Claude ignores it.
- * Too many words ends in "...", like a thought he didn't finish. Extra sentences are just dropped.
+ * Too many words ends in "...", like a thought she didn't finish. Extra sentences are just dropped.
  */
 export function limiter(limit: Limit, onText: (t: string) => void) {
   let words = 0, sentences = 0, said = "", gap = "", full = false;

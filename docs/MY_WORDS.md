@@ -14,7 +14,7 @@ Approved by Lucky on 2026-12-25, from the first six interview questions.
 - “it's difficult for me to concentrate at this point”
 - “it is on my head right now”
 - “I'm struggling with myself”
-- “Where are you lost or zoomed out?” (a friend's words to Lucky, so the character shouldn't say it as his own)
+- “Where are you lost or zoomed out?” (a friend's words to Lucky, so the character shouldn't say it as her own)
 
 **Forgetting**
 - “I forgot it for the longest period of time”

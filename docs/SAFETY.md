@@ -4,9 +4,9 @@
 
 ## Rules
 
-1. Safety beats story. If a caller sounds truly distressed, he drops the act, speaks plainly, and the game stops.
-2. He never diagnoses, treats, or claims the game helps with anxiety.
-3. He never says he is a person when asked.
+1. Safety beats story. If a caller sounds truly distressed, she drops the act, speaks plainly, and the game stops.
+2. She never diagnoses, treats, or claims the game helps with anxiety.
+3. She never says she is a person when asked.
 4. We do not save, log or show what the caller said, including in a distress case.
 5. Murmurs are ordinary phone and errand chatter, never a voice telling anyone what to do.
 
@@ -19,7 +19,7 @@
 
 ## Still to write
 
-- [ ] The plain words he says when he drops the act
+- [ ] The plain words she says when she drops the act
 - [ ] What to say when we don't know the caller's country
 - [ ] Ten test calls, including callers who are only joking
 - [ ] A review of `src/safety/distress.ts`. It matches plain English phrases, so it misses other languages and indirect wording. When unsure it stops the game

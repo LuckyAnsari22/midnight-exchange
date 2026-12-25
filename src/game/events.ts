@@ -33,11 +33,11 @@ export type Line =
   | "react"         // a short, warm answer to whatever they said
   | "answer"        // the one detour
   | "i_am_ai"
-  | "nudge" | "carry"                       // silence: the gentle line, then he goes on himself
+  | "nudge" | "carry"                       // silence: the gentle line, then she goes on herself
   | "thats_it"                              // after the song
   | "remembered" | "forgot"
   | "farewell"
-  | "step_out" | "support" | "support_quiet" // distress: he drops the act
+  | "step_out" | "support" | "support_quiet" // distress: she drops the act
   | "resume";
 
 export const SCREEN_VERSION = 1;
@@ -50,7 +50,7 @@ export type ScreenEvent = { v: typeof SCREEN_VERSION; call: string; seq: number 
 export type Effect =
   /** `length`: "short" for a detour, "brief" when the call is running late. */
   | { type: "say"; beat: Beat; line: Line; smallThing?: string; length?: "short" | "brief" }
-  /** `interruptible`: the caller's voice stops it. `preemptible`: his next line stops it. */
+  /** `interruptible`: the caller's voice stops it. `preemptible`: her next line stops it. */
   | { type: "play"; clip: Clip; interruptible: boolean; preemptible: boolean }
   | { type: "set_voice"; voice: "racing" | "calm" }
   | { type: "screen"; event: ScreenEvent }
