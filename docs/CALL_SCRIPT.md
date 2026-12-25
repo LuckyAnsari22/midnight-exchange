@@ -2,7 +2,7 @@
 
 Under four minutes, eight beats, always in this order. Code moves between beats (`src/game/beats.ts`). The spoken words live in `content/lines.json`, under the names shown here.
 
-**No phrase in [MY_WORDS.md](MY_WORDS.md) is confirmed yet, so every line below is a gap with one question for Lucky.** Answer in your own words, put the answer in MY_WORDS.md, then copy it here and into `lines.json`. `npm run words` lists what is left. Text in “quotes” inside a question is a placeholder from the plan or your build notes, not something you have confirmed saying.
+**[MY_WORDS.md](MY_WORDS.md) now has confirmed phrases, but none has been placed in a line yet, so every line below is still a gap with one question for Lucky.** Answer in your own words, put the answer in MY_WORDS.md, then copy it here and into `lines.json`. `npm run words` lists what is left. Text in “quotes” inside a question is a placeholder from the plan or your build notes, not something you have confirmed saying.
 
 ## How he talks
 
