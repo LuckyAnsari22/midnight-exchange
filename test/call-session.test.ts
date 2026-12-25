@@ -10,6 +10,8 @@ after(async () => { await server.stop(); claude.close(); });
 
 const text = (key: string) => spoken(key);
 const smallThing = (m: { token?: string }) => m.token === spoken("reached.small_thing", SMALL_THINGS[0].id);
+/** Most of her request, so it counts as heard. */
+const most = spoken("reached.small_thing", SMALL_THINGS[0].id).slice(0, 60);
 const assistant = () => claude.requests.at(-1)!.filter((m) => m.role === "assistant").map(textOf);
 const users = () => claude.requests.at(-1)!.filter((m) => m.role === "user").map(textOf);
 const callers = () => Object.values(server.state().callers as Record<string, any>);
@@ -26,6 +28,7 @@ async function reached(who: object = fresh()) {
   call.say("hello");
   await call.until("her opening", (m) => m.token === text("reached.opening"));
   await call.reply();
+  call.heard();
   return call;
 }
 
@@ -38,12 +41,12 @@ test("interrupting a reply that is still being written keeps the earlier ones", 
   // She never got to ask, so she asks now instead of moving on.
   await call.until("the small thing", smallThing);
   await wait(50);
-  call.send({ type: "interrupt", utteranceUntilInterrupt: "Can you" });
+  call.send({ type: "interrupt", utteranceUntilInterrupt: most });
   call.say("sure");
   await call.until("the next beat", (m) => m.token === text("heard.question"));
   // Her first line is left out because Claude's API needs the caller first, and gaps are left out so Claude can't copy them.
   assert.equal(claude.requests.at(-1)![0].role, "user");
-  assert.deepEqual(assistant(), [withoutGaps(text("reached.opening")), "On", "Can you"].filter(Boolean));
+  assert.deepEqual(assistant(), [withoutGaps(text("reached.opening")), "On", most.trim()].filter(Boolean));
   await call.hangUp();
 });
 
@@ -62,7 +65,7 @@ test("a tool call from Claude leaves no orphaned tool result", async () => {
   const call = await reached();
   call.say("TOOL");
   await call.until("the small thing", smallThing);
-  call.send({ type: "interrupt", utteranceUntilInterrupt: "One two three. Can you" });
+  call.send({ type: "interrupt", utteranceUntilInterrupt: `One two three. ${most}` });
   call.say("sure");
   await call.until("the next beat", (m) => m.token === text("heard.question"));
   assert.deepEqual(orphanedToolResults(claude.requests.at(-1)!), []);

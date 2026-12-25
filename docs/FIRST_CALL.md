@@ -8,7 +8,8 @@
 - [ ] ConversationRelay onboarding done, including the AI features addendum.
 - [ ] A US number, with spend alerts on and auto-recharge off.
 - [ ] `.env` filled in: `ANTHROPIC_API_KEY`, `TWILIO_AUTH_TOKEN`, `CALLER_HASH_SALT`, `PUBLIC_HOST`.
-- [ ] The game works in the terminal.
+- [ ] The game works in the terminal, and `npm run sim` passes.
+- [ ] The three texts in `docs/SAFETY.md` are filled in before anyone but Lucky calls. Until then a caller in distress hears a placeholder.
 
 Start the server:
 
@@ -32,7 +33,12 @@ Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and
 | File formats | We know which ones work | |
 | Speak over the clip | It stops at once and our server gets a message | |
 | Say only “hello”, “yeah” or “okay” over it | It still stops | |
-| Clip, then speech, then clip | They stay in order | |
+| Clip, then speech, then clip | They stay in order, with no long gaps | |
+| Let her finish a line | We see the real `agentSpeaking` and `tokens-played` messages. Fix `readMessage` if they differ | |
+| Press a key while she speaks | She stops, and we know which messages arrive | |
+| Speak over the third word of a line | `utteranceUntilInterrupt` matches what was heard | |
+| Remove a clip file after starting | We know what Twilio reports | |
+| Set `RACING_VOICE` to a wrong id | An `error` arrives and the call goes on in one voice | |
 | Change voice mid-call | The next line uses the new voice | |
 | Stay silent throughout | Nothing blames the caller or hangs up on them | |
 | Drop the connection | The call resumes and counts once | |

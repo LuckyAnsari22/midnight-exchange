@@ -2,7 +2,7 @@
 
 ```
 Caller > Twilio ConversationRelay > our Node server > Claude
-Our server > live events > pixel screen in the browser   (not built yet)
+Our server > live events > pixel screen in the browser   (events are sent; the screen is not built)
 ```
 
 Twilio handles speech to text, text to speech and interruptions. It talks to our server over a WebSocket at `/relay`.
@@ -13,51 +13,80 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 |---|---|---|
 | `src/server.ts` | HTTP routes, opens `/relay` | Add the screen and judges' page |
 | `src/config.ts` | Settings, and what production requires | |
-| `src/call/session.ts` | One call's connection: Twilio messages, reconnects, saving | Send the play message, send screen events |
-| `src/call/director.ts` | Runs the story for calls and the terminal: timing, lines, interruptions | Replace the speech-time guess with measurements |
-| `src/call/relay-messages.ts`, `twiml.ts`, `signature.ts` | Twilio messages, markup, request signing | Add the play message |
+| `src/call/session.ts` | One call's connection: Twilio messages, voices, reconnects, saving | |
+| `src/call/director.ts` | Runs the story for calls and the terminal: timing, lines, interruptions, failures | |
+| `src/call/relay-messages.ts`, `twiml.ts`, `signature.ts` | Twilio messages in and out, markup, request signing | Check the playback events on a live call |
+| `src/call/clips.ts` | Finds the recorded clips and reads their lengths. Serves them on `/audio/` | Record the clips |
+| `src/live/hub.ts` | Sends screen events to browsers on `/live` | |
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
 | `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
-| `src/safety/distress.ts` | Spots distress by plain word matching. English only, unreviewed | Prompt 7 |
+| `src/safety/distress.ts` | Spots distress twice: word matching, then Claude's judgement. Unreviewed | Prompt 7 |
 | `src/content.ts`, `content/` | Fixed lines, small things and the gaps in them | Replace every `TODO_LUCKY` |
 | `src/character/prompt.ts` | What Claude is told for one line: beat goal, approved lines, length limit | |
-| `src/character/llm.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
+| `src/character/llm.ts`, `claude.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
 | `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape id, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 
-Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scripts `sim-call.ts` and `build-audio.ts`.
+Not written yet: `web/`, the audio clips, `Dockerfile` and `build-audio.ts`.
 
 ## How a call behaves
 
 - **Signing:** `/relay` refuses a connection without a valid Twilio signature. Outside production, leaving `TWILIO_AUTH_TOKEN` empty turns the check off for local work, so never tunnel that to the internet.
-- **Production:** with `NODE_ENV=production`, the server exits unless `TWILIO_AUTH_TOKEN` is set and `CALLER_HASH_SALT` is changed.
+- **Production:** with `NODE_ENV=production`, the server exits unless `TWILIO_AUTH_TOKEN` is set, `CALLER_HASH_SALT` is changed, and `docs/SAFETY.md` holds the three verified texts.
 - **Interruptions:** the current reply is cut to what the caller heard. Earlier replies are never touched.
-- **Reconnects:** calls are held in memory by `sessionId`. After a drop we wait 15 seconds, and a `setup` with `connectionType` `reconnect` carries on the same call. Words written meanwhile are held and then spoken. If our server restarted, the conversation is lost but the call is still not counted twice.
+- **Reconnects:** calls are held in memory by `sessionId`. After a drop we wait 15 seconds, and a `setup` with `connectionType` `reconnect` carries on the same call. Words written meanwhile are held. We first hear what Twilio replays from the gap, and if the caller spoke, the held words are dropped. If our server restarted, the conversation is lost but the call is still not counted twice.
 - **Privacy:** what a caller says is kept in memory until the call ends, and sent to Claude to write the reply. It is never saved or logged. Loading an old data file strips it.
-- **Tests:** `test/helpers/harness.ts` runs the real server against a fake Claude and plays Twilio's side.
+- **Tests:** `test/helpers/harness.ts` runs the real server against a fake Claude. `npm run sim` plays whole calls through a fake Twilio with seven scripted callers, and the tests run it too. It follows Twilio's docs and guesses where they are silent, so it does not replace a live call.
 
 ## How the story runs
 
-- **Who writes what:** Claude writes only her reactions, her answers to questions, and support after distress. Everything else is a fixed line. If Claude fails or takes over 6 seconds, she says the fixed line instead.
+- **Who writes what:** Claude writes only her reactions, and her answers to questions. Everything else is a fixed line. What she says after distress is fixed too, in `docs/SAFETY.md`.
 - **What Claude gets:** the beat's goal, up to five lines approved by Lucky, and a word limit, all in the system prompt, where a caller can't write. The messages hold only what was said. The limit is enforced in code as the text streams.
 - **Gaps:** a line Lucky hasn't given yet is spoken as `[TODO_LUCKY: the question]`, in the terminal and on a call. Gaps are never sent to Claude. Run `npm run words` before going live.
 - **Models:** Anthropic's [model page](https://platform.claude.com/docs/en/models/overview), read 2026-12-25, rates Claude Haiku 5.5 (`claude-haiku-5-5`) "Fastest" and Claude Sonnet 5.6 (`claude-sonnet-5-6`) "Fast". **Neither has been measured here yet.** They think before speaking, which counts towards `max_tokens`, so we ask for low effort and leave room.
-- **Timing:** Twilio does not report when speech or a clip finishes, so the director estimates it: 0.06 seconds per character, plus each clip's length. **This is a guess until a live call.**
-- **Talking too soon:** words spoken before the caller has heard her question do not move the story on. If they cut the question off, she asks it again.
-- **Clips:** none are recorded, so calls skip them. The terminal prints a note instead.
+- **One thing at a time:** the director sends some speech or one clip, waits until it has finished, then sends the next. Everything it sends can be replaced. So a newer turn always stops an older one, and nothing old waits at Twilio.
+- **Knowing when she has finished:** Twilio reports when her voice starts and stops and what was played. For clips we use the recording's real length. If those reports never come, she allows 10 seconds a line, and a caller who answers sooner is believed.
+- **The noise:** any sound, key press or interruption silences it with a short silent clip, then tells the screen, then thinks about a reply. Twilio has no "stop" message.
+- **Talking too soon:** a line counts once half of it has been heard. If it was cut off before that, she says it once more. If the caller adds something before she makes a sound, she drops her reply and answers all of it.
 - **Time limit:** never applies after distress. If the caller then stays silent for five minutes, the call ends.
+
+## When something fails
+
+| Failure | What the caller hears |
+|---|---|
+| Claude has said nothing for 2.5 seconds | `thinking`, then the reply |
+| Claude has said nothing for 6 seconds, or is down | The fixed line for that moment |
+| The murmurs are missing | Her racing thoughts start at once |
+| Drums, bass or melody are missing | `missing_piece`, and the piece still counts |
+| The whole song is missing | `missing_song`, then the story carries on |
+| Her second voice is refused | The same lines in one voice. If going back to her normal voice fails, we try once more |
 
 ## Twilio facts
 
-Read in Twilio's docs on 2026-12-24. **None of it has been tested on a live call.**
+Read in Twilio's docs on 2026-12-25. **None of it has been tested on a live call.**
 
-- **Voice:** a `config` message can change it mid-call. It applies to text sent afterwards.
-- **Audio:** `play` takes `source`, `loop`, `preemptible` and `interruptible`. Not stated: file formats, or whether clips and speech stay in order.
-- **Interruptions:** the `interrupt` message is described for speech playback. Not stated: whether one is sent when a caller interrupts a `play` clip. The opening beat depends on this.
-- **Short replies:** `ignoreBackchannel` stops short acknowledgements such as "yeah" and "okay" from interrupting. Our markup turns it on, so a caller's first word might not stop the noise. It can be changed mid-call.
-- **Reconnects:** `setup` carries `connectionType`, either `initial` or `reconnect`. Twilio says to load state by `sessionId`, which implies it stays the same, but does not say so outright. Close codes 1001, 1006, 1011, 1012 and 1013 trigger one.
-- **Signing:** the WebSocket handshake carries `X-Twilio-Signature`. The docs do not say whether it covers the `wss://` or `https://` address, so we accept either.
-- **Silence and endings:** no event is sent for silence, or when speech or a clip finishes. We time both ourselves.
+- **Play:** `source`, `loop`, `preemptible` and `interruptible`. A preemptible clip or line is stopped by the next one.
+- **Interrupt:** sent when the caller speaks over speech playback, with `utteranceUntilInterrupt`. `interruptible="any"` lets a key press stop her too.
+- **Config:** a new voice applies to text sent afterwards, so we send it between replies. If any value is wrong the whole message is refused with an `error`, and the call goes on as before.
+- **Keys:** a `dtmf` message with one `digit`.
+- **Playback:** `events="speaker-events tokens-played"` reports when she or the caller is speaking, and what was just played.
+- **Input while she speaks:** `reportInputDuringAgentSpeech` is `none` by default, so distress during the song would never reach us. We set `any`.
+- **Short replies:** `ignoreBackchannel` stops "yeah" and "okay" from interrupting. We keep it off for the noise and turn it on afterwards.
+- **Reconnects:** Twilio keeps up to 500 events, or 10 seconds, and replays them after a `setup` with `connectionType` `reconnect`. It tries three times per drop and five times per call.
+- **Silence:** no event is sent. We time it.
+
+### What the docs don't answer
+
+1. The exact messages for `agentSpeaking`, `clientSpeaking` and `tokens-played`. We assume the documented `info` shape.
+2. Whether `agentSpeaking` also covers clips.
+3. Whether a caller who speaks over a clip causes an `interrupt`, and what it contains.
+4. Whether a key press causes an `interrupt` as well as a `dtmf`.
+5. Which audio formats `play` accepts. The formats listed for the separate `<Play>` markup include WAV, which we use.
+6. Whether we are told when a clip can't be fetched or played, and how.
+7. Whether `utteranceUntilInterrupt` covers the whole reply or only its last part, and whether it is spelled as we sent it.
+8. What happens to a reply that was half sent when the connection dropped, and whether speech goes on during the gap.
+9. Whether `sessionId` stays the same after a reconnect. It is implied, not stated.
+10. Whether the WebSocket signature covers the `wss://` or `https://` address. We accept either.
 
 Sources: [TwiML](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay), [messages](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages), [changing settings mid-call](https://www.twilio.com/docs/voice/conversationrelay/dynamic-configuration), [best practices](https://www.twilio.com/docs/voice/conversationrelay/best-practices), [onboarding](https://www.twilio.com/docs/voice/conversationrelay/onboarding)

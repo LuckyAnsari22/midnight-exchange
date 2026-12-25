@@ -1,6 +1,6 @@
 # Screen events
 
-One-way messages from our server to the pixel screen. `src/game/beats.ts` creates them. **Nothing sends them to a browser yet.** To see them, run the terminal chat with `--screen`. The call never waits for a screen.
+One-way messages from our server to the pixel screen. `src/game/beats.ts` creates them. Browsers get them as server-sent events from `GET /live`. **No screen is built yet.** To see them, open `/live`, or run the terminal chat with `--screen`. The call never waits for a screen.
 
 ## Privacy
 

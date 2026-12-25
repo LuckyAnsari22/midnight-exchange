@@ -9,6 +9,7 @@ test("the time limit says goodbye before ending the call", async (t) => {
   t.after(async () => { await server.stop(); claude.close(); });
   const call = await dial(server.port);
   await call.until("the goodbye", (m) => m.token === spoken("time_up"));
+  await call.reply(); call.heard();
   await call.until("the end message", (m) => m.type === "end", 12000);
   await call.hangUp();
 });

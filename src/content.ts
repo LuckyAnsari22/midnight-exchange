@@ -2,11 +2,20 @@ import { readFileSync } from "node:fs";
 import type { Beat, Line } from "./game/events.ts";
 
 /** An empty `text` is a gap: Lucky hasn't said it yet, and `question` is what to ask. */
-export interface Script { text: string; source: "MY_WORDS" | "TODO_LUCKY"; question?: string }
+export interface Script { text: string; source: "MY_WORDS" | "TODO_LUCKY" | "VERIFIED"; question?: string }
 export interface SmallThing extends Script { id: string; listenFor: string[] }
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-export const LINES: Record<string, Script> = JSON.parse(read("content/lines.json"));
+/** What she says to a caller in distress. The words come from docs/SAFETY.md and nowhere else. */
+export const SAFETY_LINES = ["step_out", "support", "support_quiet"];
+export function safetyText(doc: string): Record<string, Script> {
+  return Object.fromEntries(SAFETY_LINES.map((key) => {
+    const text = new RegExp(`^- \`${key}\`: (.+)$`, "m").exec(doc)?.[1].trim() ?? "TODO_LUCKY";
+    if (text.startsWith("TODO_LUCKY")) return [key, { source: "TODO_LUCKY", text: "", question: `the verified ${key} text from research prompt 7` }];
+    return [key, { source: "VERIFIED", text: text.replace(/^[“"]|[”"]$/g, "") }];
+  }));
+}
+export const LINES: Record<string, Script> = { ...JSON.parse(read("content/lines.json")), ...safetyText(read("docs/SAFETY.md")) };
 export const ALL_SMALL_THINGS: SmallThing[] = JSON.parse(read("content/small-things.json"));
 /** Only the ones she can actually ask for. */
 export const SMALL_THINGS = ALL_SMALL_THINGS.filter((t) => t.text);
@@ -24,7 +33,7 @@ export function spoken(key: string, smallThing?: string): string {
 export const withoutGaps = (text: string) => text.replace(/\[TODO_LUCKY[^\]]*\]?/g, "").trim();
 
 /** A beat's own line, or the one every beat shares. */
-export function script(beat: Beat, line: Line | "time_up", smallThing?: string): string {
+export function script(beat: Beat, line: Line | "time_up" | "thinking" | "missing_piece" | "missing_song", smallThing?: string): string {
   const key = [`${beat}.${line}`, line].find((k) => LINES[k]);
   if (!key) throw new Error(`content/lines.json has no line for ${beat}.${line}`);
   return spoken(key, smallThing);
@@ -44,6 +53,7 @@ export function wordProblems(lines: Record<string, Script>, myWords: string): st
   const section = myWords.split("## Confirmed phrases")[1]?.split("\n## ")[0] ?? "";
   const confirmed = [...section.matchAll(/^- “(.+?)”/gm)].map((m) => ` ${words(m[1])} `);
   return Object.entries(lines).flatMap(([key, l]) => {
+    if (l.source === "VERIFIED") return [];
     if (l.source !== "MY_WORDS") return [`${key}: ${l.text ? "a draft, not yet approved. " : ""}${l.question ?? ""}`];
     if (!l.text) return [`${key}: marked MY_WORDS but empty`];
     const changed = l.text.split(/\{smallThing\}|(?<=[.!?])\s+/).filter((part) => words(part)).filter((part) => !confirmed.some((c) => c.includes(` ${words(part)} `)));

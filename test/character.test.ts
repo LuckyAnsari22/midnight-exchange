@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { limiter, toMessages } from "../src/character/llm.ts";
-import { buildPrompt, GOALS, limitFor } from "../src/character/prompt.ts";
+import { buildPrompt, GOALS, isClaudeLine, limitFor } from "../src/character/prompt.ts";
 
 const run = (chunks: string[], words: number, sentences: number) => {
   let said = ""; const pass = limiter({ words, sentences }, (t) => { said += t; });
@@ -22,9 +22,8 @@ test("each request carries the goal, her approved lines and the limit", () => {
   assert.ok(!p.includes("DRAFT"));
 });
 
-test("in distress there is no goal, no example and no character", () => {
-  const p = buildPrompt({ beat: "opinion", line: "support" }, 2, { nudge: { text: "MINE", source: "MY_WORDS" } });
-  assert.ok(!p.includes(GOALS.opinion) && !p.includes("MINE") && p.includes("Drop the character"));
+test("Claude never writes what she says to a caller in distress", () => {
+  for (const line of ["step_out", "support", "support_quiet"] as const) assert.equal(isClaudeLine(line), false, line);
 });
 
 test("the caller always comes first and last, as Claude's API needs", () => {
