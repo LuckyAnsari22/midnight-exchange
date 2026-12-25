@@ -6,12 +6,12 @@ import { admit, CLOSED_LINE } from "./store/limits.ts";
 import { relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { handleCall } from "./call/session.ts";
-import { clipFile, clipLengths } from "./call/clips.ts";
+import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
 import { watch } from "./live/hub.ts";
 import { LINES, SAFETY_LINES } from "./content.ts";
 import { ttftSummary } from "./metrics.ts";
 
-const problems = productionProblems(process.env, SAFETY_LINES.filter((key) => !LINES[key].text));
+const problems = productionProblems(process.env, SAFETY_LINES.filter((key) => !LINES[key].text), audioProblems(config.audioDir, true));
 if (problems.length) {
   console.error(`Refusing to start in production:\n- ${problems.join("\n- ")}`);
   process.exit(1);
@@ -42,7 +42,14 @@ const http = createServer(async (req, res) => {
   if (path === "/live") { watch(res); return; }
   if (path.startsWith("/audio/")) {
     const clip = clipFile(path);
-    if (clip) { res.setHeader("content-type", "audio/wav"); res.end(clip); return; }
+    if (clip) {
+      // Twilio keeps its own copy, and asks with this tag whether the file has changed.
+      const tag = `"${digest(clip)}"`;
+      res.setHeader("etag", tag); res.setHeader("cache-control", "no-cache");
+      if (req.headers["if-none-match"] === tag) { res.statusCode = 304; res.end(); return; }
+      res.setHeader("content-type", "audio/wav"); res.setHeader("content-length", clip.length);
+      res.end(clip); return;
+    }
   }
 
   if (path === "/twiml" && req.method === "POST") {

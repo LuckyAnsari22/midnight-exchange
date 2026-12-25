@@ -66,7 +66,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
     say("small_thing", { smallThing: s.smallThing });
   };
   const admit = () => { s.stage = "admitted"; voice("calm"); screen({ type: "lamps", lit: 1 }); say("admit"); };
-  const earn = (piece: Piece) => { s.pieces.push(piece); play(piece, true, false); screen({ type: "piece", piece }); };
+  const earn = (piece: Piece) => { s.pieces.push(piece); if (piece !== "melody") play(piece, true, false); screen({ type: "piece", piece }); };
   // Preemptible so that a distress line can stop the song. Nothing else speaks over it.
   const playSong = () => play("song", false, true);
   const startSong = () => { enter("song"); screen({ type: "song" }); playSong(); };

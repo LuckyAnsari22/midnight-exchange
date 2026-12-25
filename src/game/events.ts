@@ -2,7 +2,8 @@
 
 export type Beat = "noise" | "reached" | "heard" | "drift" | "opinion" | "song" | "remember" | "goodbye";
 export type Piece = "drums" | "bass" | "melody";
-export type Clip = "murmurs" | Piece | "song";
+/** The melody has no clip of its own: winning it starts the whole song. */
+export type Clip = "murmurs" | "drums" | "bass" | "song";
 
 /** `at` is seconds since the call started. The rules never read a clock themselves. */
 export type GameEvent = { at: number } & (

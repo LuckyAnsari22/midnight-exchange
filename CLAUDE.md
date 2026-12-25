@@ -32,7 +32,7 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 
 ## Right now
 
-The whole story plays, in the terminal and over `/relay`, with gaps where Lucky's words are missing. Still missing: recorded clips (she says a line instead), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft. What she says then is fixed text in `docs/SAFETY.md`, still empty, and production won't start without it.
+The whole story plays, in the terminal and over `/relay`, with gaps where Lucky's words are missing. Still missing: real recordings (`npm run audio` makes placeholder tones, see `docs/AUDIO.md`), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft. What she says then is fixed text in `docs/SAFETY.md`, still empty, and production won't start without it.
 
 ## Commands
 
@@ -42,5 +42,6 @@ npm run typecheck
 npm run chat -- +15550000001
 npm run words
 npm run sim
+npm run audio
 npm run compare
 ```

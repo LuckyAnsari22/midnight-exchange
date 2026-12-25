@@ -16,7 +16,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/call/session.ts` | One call's connection: Twilio messages, voices, reconnects, saving | |
 | `src/call/director.ts` | Runs the story for calls and the terminal: timing, lines, interruptions, failures | |
 | `src/call/relay-messages.ts`, `twiml.ts`, `signature.ts` | Twilio messages in and out, markup, request signing | Check the playback events on a live call |
-| `src/call/clips.ts` | Finds the recorded clips and reads their lengths. Serves them on `/audio/` | Record the clips |
+| `src/call/clips.ts` | Finds the clips and reads their lengths. Serves them on `/audio/`. See [AUDIO.md](AUDIO.md) | Real recordings |
 | `src/live/hub.ts` | Sends screen events to browsers on `/live` | |
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
 | `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
@@ -28,12 +28,12 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 
-Not written yet: `web/`, the audio clips, `Dockerfile` and `build-audio.ts`.
+Not written yet: `web/`, the real recordings, and `Dockerfile`.
 
 ## How a call behaves
 
 - **Signing:** `/relay` refuses a connection without a valid Twilio signature. Outside production, leaving `TWILIO_AUTH_TOKEN` empty turns the check off for local work, so never tunnel that to the internet.
-- **Production:** with `NODE_ENV=production`, the server exits unless `TWILIO_AUTH_TOKEN` is set, `CALLER_HASH_SALT` is changed, and `docs/SAFETY.md` holds the three verified texts.
+- **Production:** with `NODE_ENV=production`, the server exits unless `TWILIO_AUTH_TOKEN` is set, `CALLER_HASH_SALT` is changed, `docs/SAFETY.md` holds the three verified texts, and no clip is a placeholder.
 - **Interruptions:** the current reply is cut to what the caller heard. Earlier replies are never touched.
 - **Reconnects:** calls are held in memory by `sessionId`. After a drop we wait 15 seconds, and a `setup` with `connectionType` `reconnect` carries on the same call. Words written meanwhile are held. We first hear what Twilio replays from the gap, and if the caller spoke, the held words are dropped. If our server restarted, the conversation is lost but the call is still not counted twice.
 - **Privacy:** what a caller says is kept in memory until the call ends, and sent to Claude to write the reply. It is never saved or logged. Loading an old data file strips it.
@@ -58,7 +58,7 @@ Not written yet: `web/`, the audio clips, `Dockerfile` and `build-audio.ts`.
 | Claude has said nothing for 2.5 seconds | `thinking`, then the reply |
 | Claude has said nothing for 6 seconds, or is down | The fixed line for that moment |
 | The murmurs are missing | Her racing thoughts start at once |
-| Drums, bass or melody are missing | `missing_piece`, and the piece still counts |
+| Drums or bass are missing | `missing_piece`, and the piece still counts. The melody has no clip: it starts the song |
 | The whole song is missing | `missing_song`, then the story carries on |
 | Her second voice is refused | The same lines in one voice. If going back to her normal voice fails, we try once more |
 
@@ -82,7 +82,7 @@ Read in Twilio's docs on 2026-12-25. **None of it has been tested on a live call
 2. Whether `agentSpeaking` also covers clips.
 3. Whether a caller who speaks over a clip causes an `interrupt`, and what it contains.
 4. Whether a key press causes an `interrupt` as well as a `dtmf`.
-5. Which audio formats `play` accepts. The formats listed for the separate `<Play>` markup include WAV, which we use.
+5. Which audio formats `play` accepts. See [AUDIO.md](AUDIO.md).
 6. Whether we are told when a clip can't be fetched or played, and how.
 7. Whether `utteranceUntilInterrupt` covers the whole reply or only its last part, and whether it is spelled as we sent it.
 8. What happens to a reply that was half sent when the connection dropped, and whether speech goes on during the gap.

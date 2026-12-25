@@ -32,7 +32,7 @@ const BEATS = Object.keys(TO) as Beat[];
 test("a talkative caller goes through every beat in order and hears the whole song", () => {
   for (const beat of BEATS) assert.equal(play(TO[beat]).state.beat, beat);
   const { state, all } = play([...TO.goodbye, SPOKE]);
-  assert.deepEqual(clips(all), ["murmurs", "drums", "bass", "melody", "song"]);
+  assert.deepEqual(clips(all), ["murmurs", "drums", "bass", "song"]);
   assert.deepEqual(state.pieces, ["drums", "bass", "melody"]);
   assert.equal(all.at(-1)!.type, "end_call");
 });
@@ -152,7 +152,7 @@ test("a hang-up rests the screen once, and nothing happens afterwards", () => {
 });
 
 // ---- whole calls, with guessed durations (seconds) ----
-const SAY = 5, BRIEF = 3, CLIP = { murmurs: 8, drums: 5, bass: 5, melody: 5, song: 30 };
+const SAY = 5, BRIEF = 3, CLIP = { murmurs: 9, drums: 6, bass: 6, song: 25 };
 type Caller = (s: State) => { after: number; event: Ev };
 function simulate(caller: Caller) {
   let t = 0, quietSince = 0;
