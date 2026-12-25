@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createDirector, type DirectorOptions } from "../src/call/director.ts";
-import { LINES, spoken } from "../src/content.ts";
+import { LINES, SMALL_THINGS, spoken } from "../src/content.ts";
 
 // Stand-in lines of about four seconds each, so these tests don't change when Lucky's words do.
 for (const key of Object.keys(LINES)) LINES[key] = { source: "TODO_LUCKY", text: `Line ${key} `.padEnd(65, "x") };
@@ -23,7 +23,7 @@ function call(over: Partial<DirectorOptions> = {}) {
   const say = async (words: string) => { await pass(15.5 / 2); d.words(words); await d.idle(); };
   return { d, log, screens, pass, say, time: () => t, ended: () => ended, heard: () => log.join(" | ") };
 }
-const has = (log: string[], key: string) => log.some((l) => l.includes(spoken(key, "stove")) || l.includes(spoken(key)));
+const has = (log: string[], key: string) => log.some((l) => l.includes(spoken(key, SMALL_THINGS[0].id)) || l.includes(spoken(key)));
 
 test("a completely silent caller hears the whole story and the whole song, under four minutes", async () => {
   const c = call();
@@ -103,7 +103,7 @@ test("Claude hears what was said, and its line comes before the fixed one", asyn
   c.d.words("hello"); await c.pass(4);
   c.d.words("I'm Sam"); await c.d.idle();
   assert.match(seen[0], /hello\|.*\|I'm Sam/);
-  assert.equal(c.log.at(-1), `Sam. Good. ${spoken("reached.small_thing", "stove")}`);
+  assert.equal(c.log.at(-1), `Sam. Good. ${spoken("reached.small_thing", SMALL_THINGS[0].id)}`);
 });
 
 test("a key press has no words to reply to, so Claude is not asked", async () => {
@@ -119,7 +119,7 @@ test("Claude is told the beat it is replying in, and the terminal sees all eight
   const requests: string[] = [], beats: string[] = []; const log: string[] = [];
   const out = { say: (t: string) => log.push(t), play: () => {}, voice: () => {}, screen: () => {}, end: () => {}, beat: (b: string) => { beats.push(b); } };
   const c = call({ out, write: async ({ request, onText }) => { requests.push(`${request.beat}.${request.line}`); onText("Okay."); } });
-  for (let i = 0; i < 60 && c.d.state.beat !== "goodbye"; i++) { await c.pass(8); c.d.words("the stove, I think"); await c.d.idle(); }
+  for (let i = 0; i < 60 && c.d.state.beat !== "goodbye"; i++) { await c.pass(8); c.d.words("I think"); await c.d.idle(); }
   assert.deepEqual(requests, ["reached.react", "reached.react", "heard.react", "drift.react", "opinion.react"]);
   assert.deepEqual(beats, ["noise", "reached", "heard", "drift", "opinion", "song", "remember", "goodbye"]);
 });

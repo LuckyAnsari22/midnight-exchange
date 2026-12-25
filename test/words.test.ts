@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { ALL_SMALL_THINGS, examples, fill, LINES, SMALL_THINGS, wordProblems, withoutGaps, type Script } from "../src/content.ts";
 
 const mine = (text: string): Script => ({ text, source: "MY_WORDS" });
@@ -10,18 +11,26 @@ test("every line is either Lucky's words or a gap with a question", () => {
     assert.ok(l.source === "MY_WORDS" ? l.text : l.question, key);
     assert.doesNotMatch(l.question ?? "", /[\[\]]/, key); // brackets mark a gap
   }
-  assert.ok(SMALL_THINGS.length >= 1);
+  assert.ok(SMALL_THINGS.length >= 2, "a returning caller needs a different one");
 });
 
 test("the lines that keep people safe and honest are never a gap", () => {
   for (const key of ["i_am_ai", "step_out", "support", "support_quiet"]) assert.ok(LINES[key].text, key);
 });
 
-test("the word check wants a source, a text, and the exact words", () => {
-  const doc = "# My words\n## Confirmed phrases\n- “Me too. That’s why I wrote it down.”\n- made up phrase A\n\n## Did you say these?\n- not yet";
-  assert.deepEqual(wordProblems({ a: mine("Me too. That's why I wrote it down. {smallThing}.") }, doc), []);
-  for (const bad of [mine("Me too, that is why I wrote it down."), mine("not yet"), mine(""), { text: "a draft", source: "TODO_LUCKY" as const, question: "?" }])
-    assert.equal(wordProblems({ a: bad }, doc).length, 1, bad.text);
+test("the word check allows joined phrases but no changed words", () => {
+  const doc = "# My words\n## Confirmed phrases\n- “Me too. That’s why I wrote it down.”\n- “there's no green” (a note)\n- “मैं भूल जाऊंगी but okay”\n\n## Did you say these?\n- “not yet”";
+  for (const good of ["Me too. That's why I wrote it down. {smallThing}.", "There's no green. Me too.", "{smallThing}. मैं भूल जाऊंगी but okay"])
+    assert.deepEqual(wordProblems({ a: mine(good) }, doc), [], good);
+  for (const bad of ["Me too. That is why I wrote it down.", "There's no greenery.", "a note", "मैं भूल जाऊंगा but okay", "not yet", ""])
+    assert.equal(wordProblems({ a: mine(bad) }, doc).length, 1, bad);
+  assert.equal(wordProblems({ a: { text: "a draft", source: "TODO_LUCKY", question: "?" } }, doc).length, 1);
+});
+
+test("every line marked as Lucky's really is", () => {
+  const all = { ...LINES, ...Object.fromEntries(ALL_SMALL_THINGS.map((t) => [t.id, t])) };
+  const marked = Object.fromEntries(Object.entries(all).filter(([, l]) => l.source === "MY_WORDS"));
+  assert.deepEqual(wordProblems(marked, readFileSync(new URL("../docs/MY_WORDS.md", import.meta.url), "utf8")), []);
 });
 
 test("only approved lines are examples, with this beat's first", () => {

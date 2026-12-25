@@ -37,14 +37,16 @@ export function examples(beat: Beat, lines = LINES): string[] {
   return [...mine.filter(here), ...mine.filter((l) => !here(l))].slice(0, 5).map(([, l]) => l.text.replaceAll("{smallThing}", "that thing"));
 }
 
-const plain = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
-/** What still stops content being all Lucky's own words. `myWords` is docs/MY_WORDS.md. */
+/** Only the words: no capitals or punctuation, but Hindi vowel signs stay. */
+const words = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^\p{L}\p{M}\p{N}']+/gu, " ").trim();
+/** Lucky's phrases may be joined, one sentence after another, but no word may change. `myWords` is docs/MY_WORDS.md. */
 export function wordProblems(lines: Record<string, Script>, myWords: string): string[] {
-  const confirmed = plain(myWords.split("## Confirmed phrases")[1]?.split("\n## ")[0] ?? "");
+  const section = myWords.split("## Confirmed phrases")[1]?.split("\n## ")[0] ?? "";
+  const confirmed = [...section.matchAll(/^- “(.+?)”/gm)].map((m) => ` ${words(m[1])} `);
   return Object.entries(lines).flatMap(([key, l]) => {
     if (l.source !== "MY_WORDS") return [`${key}: ${l.text ? "a draft, not yet approved. " : ""}${l.question ?? ""}`];
     if (!l.text) return [`${key}: marked MY_WORDS but empty`];
-    const missing = l.text.split("{smallThing}").map(plain).some((part) => /[a-z]/.test(part) && !confirmed.includes(part));
-    return missing ? [`${key}: marked MY_WORDS, but docs/MY_WORDS.md doesn't have it word for word`] : [];
+    const changed = l.text.split(/\{smallThing\}|(?<=[.!?])\s+/).filter((part) => words(part)).filter((part) => !confirmed.some((c) => c.includes(` ${words(part)} `)));
+    return changed.map((part) => `${key}: “${part}” isn't in docs/MY_WORDS.md word for word`);
   });
 }

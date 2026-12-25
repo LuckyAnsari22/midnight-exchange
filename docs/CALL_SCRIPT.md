@@ -2,7 +2,7 @@
 
 Under four minutes, eight beats, always in this order. Code moves between beats (`src/game/beats.ts`). The spoken words live in `content/lines.json`, under the names shown here.
 
-**[MY_WORDS.md](MY_WORDS.md) now has confirmed phrases, but none has been placed in a line yet, so every line below is still a gap with one question for Lucky.** Answer in your own words, put the answer in MY_WORDS.md, then copy it here and into `lines.json`. `npm run words` lists what is left. Text in “quotes” inside a question is a placeholder from the plan or your build notes, not something you have confirmed saying.
+Lines in “quotes” after a name are Lucky's own, joined from phrases in [MY_WORDS.md](MY_WORDS.md). The rest are gaps, each with one question for Lucky. Answer in your own words, put the answer in MY_WORDS.md, then copy it here and into `lines.json`. `npm run words` lists what is left. Text in “quotes” inside a question is a placeholder from the plan or your build notes, not something you have confirmed saying.
 
 ## How she talks
 
@@ -17,7 +17,7 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 **Her goal:** get hold of one thought before the next one lands on it.
 
-- `noise.racing`: TODO_LUCKY. On a loud day, what thoughts run into each other? Say them out loud, as fast as they come.
+- `noise.racing`: “What all to put in my bag. Is my bottle filled or not? Do I need to carry my hoodie or not? Do I need to carry some cash or not? Where all I'll be seating for the day?”
 - `reached.still_there`, if the caller stays silent: TODO_LUCKY. Someone stayed on the line and said nothing. What do you say? Your build notes have “You’re still there. Okay.”
 
 | The caller might | What happens |
@@ -30,14 +30,14 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 **Her goal:** find out who got through, and hand them one small thing to hold.
 
-- `reached.opening`: TODO_LUCKY. Someone gets through and it all goes quiet. What are your first words? The plan has “Oh. You stopped it. Who’s this?”
-- `reached.react` (**Claude**): TODO_LUCKY. Someone gives you their name, or just says “sure”. What short thing could you say to either?
-- `reached.small_thing`: TODO_LUCKY. How do you ask someone to remember a small thing for you?
+- `reached.opening`: “Hi, what are you doing?”
+- `reached.react` (**Claude**): TODO_LUCKY. Someone tells you what they are doing, or just says “sure”. What short thing could you say to either?
+- `reached.small_thing`: “{smallThing}. यार मैं तो ये चीज़ भूल जाऊंगी but can you make me remember this thing”
 - `reached.callback`, for a returning caller: TODO_LUCKY. Someone kept a thing for you last time. How do you bring it up?
 
 | The caller might | What happens |
 |---|---|
-| Give a name, or not | She reacts, then asks them to hold the small thing |
+| Say what they are doing, or not | She reacts, then asks them to hold the small thing |
 | Ask “who are you?” | She answers once, then waits for them |
 | Say no to holding it | That's fine. The story moves on |
 
@@ -58,8 +58,8 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 **Her goal:** stay with the caller. She loses them, and owns it straight away.
 
-- `drift.drift`: TODO_LUCKY. You are mid-conversation and another thought cuts in. What does it sound like out loud?
-- `drift.admit`: TODO_LUCKY. You missed what they said. How do you own up? The plan has “Sorry. I was nodding. Say it again?”
+- `drift.drift`: “My LeetCode streak went all dry. There's no green.”
+- `drift.admit`: “Sorry, I didn't hear that. I was zoned out. Can you repeat it again for me?”
 - `drift.react` (**Claude**): TODO_LUCKY. They said it again, and this time you heard it. What do you say?
 
 | The caller might | What happens |
@@ -72,7 +72,7 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 **Her goal:** hear what the caller thinks, and leave room for it.
 
-- `opinion.question`: TODO_LUCKY. Someone wants your opinion and you have none. What do you say? The plan has “I never know what I think. What do you think?”
+- `opinion.question`: “I don't remember my favorite song, but um, the one I'm listening to right now is good. Or is it bad?”
 - `opinion.react` (**Claude**): TODO_LUCKY. Someone gives you an honest opinion. What do you say?
 
 | The caller might | What happens |
@@ -97,7 +97,7 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 **Her goal:** get the small thing back, without anyone feeling bad about forgetting.
 
 - `remember.question`: TODO_LUCKY. How do you ask what the small thing was? The plan has “What was the small thing?”
-- `remember.remembered`: TODO_LUCKY. They remembered it for you. What do you say?
+- `remember.remembered`: “Yeah, thanks for reminding me. It is so lovely to keep you as my friend.”
 - `remember.forgot`: TODO_LUCKY. They forgot, and so did you. What do you say? The plan has “Me too. That’s why I wrote it down.”
 
 | The caller might | What happens |
@@ -109,8 +109,8 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 **Her goal:** end warmly, and let the caller have the last word.
 
-- `goodbye.farewell`: TODO_LUCKY. How do you end a call with someone you like?
-- `time_up`, only if the call reaches its time limit: TODO_LUCKY. You have to go before you are finished. How do you say it?
+- `goodbye.farewell`: “I need to grab some food. I'll talk to you later.”
+- `time_up`, only if the call reaches its time limit: “I'm getting a call. I'll talk to you later.”
 
 | The caller might | What happens |
 |---|---|
@@ -119,7 +119,7 @@ Most lines are fixed. Claude writes only the ones marked **Claude**, because the
 
 ## In any beat
 
-- `answer` (**Claude**): TODO_LUCKY. Someone asks you something you don't know. What do you say?
+- `answer` (**Claude**): “Don't know. I don't remember.”
 - `nudge`: TODO_LUCKY. The other person has gone quiet. What do you say so they don't feel rushed?
 - `carry`: TODO_LUCKY. They still haven't answered, and that's fine. How do you carry on?
 - `resume`: TODO_LUCKY. After a serious moment, they ask for the song again. What do you say?
@@ -150,5 +150,7 @@ Simulated calls ran from about 2:20 to 3:40, assuming 5 seconds a line and a 30-
 
 ## The small things
 
-- `stove`: TODO_LUCKY. The plan has “switch off the stove”. Is that one you have really forgotten?
-- `second`, so a returning caller gets a different one: TODO_LUCKY. What is another small thing you keep forgetting?
+- `assignment`: “submit an assignment”
+- `ramen`: “eat ramen”, so a returning caller gets a different one
+
+The line that hands one over mixes Hindi and English. **Whether the phone voice can say it is untested.**
