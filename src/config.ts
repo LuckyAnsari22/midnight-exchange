@@ -13,7 +13,7 @@ export const config = {
   // ElevenLabs' default ConversationRelay voice, until Lucky picks one
   ttsProvider: process.env.TTS_PROVIDER || "ElevenLabs",
   voice: process.env.VOICE || "UgBBYS2sOqTuMpoF3BR0",
-  racingVoice: process.env.RACING_VOICE || "", // his voice while his mind races; blank keeps one voice
+  racingVoice: process.env.RACING_VOICE || "", // her voice while her mind races; blank keeps one voice
   dataFile: process.env.DATA_FILE ?? "data/state.json",
 };
 

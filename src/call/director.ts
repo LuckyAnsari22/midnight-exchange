@@ -10,13 +10,13 @@ import type { Msg } from "../character/llm.ts";
 import { isClaudeLine, type Request } from "../character/prompt.ts";
 
 export interface Output {
-  /** `preemptible`: his next line replaces this one, instead of waiting for it. */
+  /** `preemptible`: her next line replaces this one, instead of waiting for it. */
   say(token: string, last: boolean, preemptible: boolean): void;
   play(clip: Clip, options: { interruptible: boolean; preemptible: boolean }): void;
   voice(voice: "racing" | "calm"): void;
   screen(event: ScreenEvent): void;
   end(): void;
-  /** The beat his next words belong to. Only the terminal shows it. */
+  /** The beat her next words belong to. Only the terminal shows it. */
   beat?(beat: Beat): void;
 }
 /** Claude writes one reply to what the caller just said. `onText` gets it as it arrives. */
@@ -28,7 +28,7 @@ export interface DirectorOptions {
   now: () => number;                    // seconds since the call started
   code: string;                         // random, for the screen
   lastSmallThing: string | null;
-  secondsPerChar: number;               // how long his speech takes, a guess until we hear a live call
+  secondsPerChar: number;               // how long her speech takes, a guess until we hear a live call
   clipSeconds: Record<Clip, number>;
   limitSeconds: number;
 }
@@ -39,18 +39,18 @@ type Cue = { startAt?: number; offset?: number } & (
 );
 type NoTime<T> = T extends unknown ? Omit<T, "at"> : never;
 
-const RETRY_AFTER = 2;                  // quiet seconds before he repeats a line that was cut off
+const RETRY_AFTER = 2;                  // quiet seconds before she repeats a line that was cut off
 const GONE_QUIET = 300;                 // after distress, this much silence means nobody is there
 
 export function createDirector(o: DirectorOptions) {
   let state: State = initialState();
   const history: Msg[] = [];
-  let speaking: Msg | null = null;      // his current turn, which an interruption cuts short
-  let cues: Cue[] = [];                 // what his current turn is made of
+  let speaking: Msg | null = null;      // her current turn, which an interruption cuts short
+  let cues: Cue[] = [];                 // what her current turn is made of
   let lost: Cue[] = [];                 // lines an interruption stopped the caller from hearing
   let writing: AbortController | null = null;
   let work: Promise<void> = Promise.resolve();
-  let busyUntil = 0;                    // when his voice or a clip should finish
+  let busyUntil = 0;                    // when her voice or a clip should finish
   let lastSound = 0;                    // when the caller last made a sound
   let clip: { clip: Clip; endsAt: number } | null = null;
   let ending = false, ended = false;
@@ -67,7 +67,7 @@ export function createDirector(o: DirectorOptions) {
     history.push(turn);
     speaking = turn; cues = next; lost = [];
     let open = false;
-    const preemptible = state.beat === "noise"; // so silence can cut his racing thoughts short
+    const preemptible = state.beat === "noise"; // so silence can cut her racing thoughts short
     const speak = (t: string) => {
       turn.content += t; o.out.say(t, false, preemptible); open = true;
       busyUntil = Math.max(busyUntil, o.now()) + t.length * o.secondsPerChar;
@@ -132,7 +132,7 @@ export function createDirector(o: DirectorOptions) {
 
   return {
     get state() { return state; },
-    /** Resolves when he has finished writing his current turn. */
+    /** Resolves when she has finished writing her current turn. */
     idle: () => work,
     start() { apply({ type: "call_started", code: o.code, smallThings: SMALL_THINGS.map((t) => t.id), lastSmallThing: o.lastSmallThing }); },
 
@@ -154,7 +154,7 @@ export function createDirector(o: DirectorOptions) {
       apply(event);
     },
 
-    /** The caller spoke over him. `heard` is how much of his turn Twilio says they heard. */
+    /** The caller spoke over her. `heard` is how much of her turn Twilio says they heard. */
     interrupted(heard?: string) {
       if (ended) return;
       lastSound = o.now();

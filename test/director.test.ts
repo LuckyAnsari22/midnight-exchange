@@ -19,7 +19,7 @@ function call(over: Partial<DirectorOptions> = {}) {
   });
   d.start();
   const pass = async (seconds: number) => { for (const end = t + seconds; t < end && !ended; t += 0.2) { d.tick(); await d.idle(); } };
-  /** Let him finish talking, then speak. */
+  /** Let her finish talking, then speak. */
   const say = async (words: string) => { await pass(15.5 / 2); d.words(words); await d.idle(); };
   return { d, log, screens, pass, say, time: () => t, ended: () => ended, heard: () => log.join(" | ") };
 }
@@ -35,11 +35,11 @@ test("a completely silent caller hears the whole story and the whole song, under
   assert.ok(c.time() < 240, `${c.time()}s`);
 });
 
-test("talking before he has asked does not skip the question", async () => {
+test("talking before she has asked does not skip the question", async () => {
   const c = call();
   c.d.words("hello"); await c.pass(4);
-  c.d.words("I'm Sam");             // he reacts, then starts asking about the small thing
-  c.d.words("mhm");                 // too soon: he hasn't asked yet
+  c.d.words("I'm Sam");             // she reacts, then starts asking about the small thing
+  c.d.words("mhm");                 // too soon: she hasn't asked yet
   assert.equal(c.d.state.beat, "reached");
   await c.pass(7.5);
   c.d.words("sure");
@@ -110,7 +110,7 @@ test("a key press has no words to reply to, so Claude is not asked", async () =>
   let asked = 0;
   const c = call({ write: async () => { asked++; } });
   c.d.words("hello"); await c.pass(4);
-  c.d.key(); await c.d.idle(); // nothing said since he spoke
+  c.d.key(); await c.d.idle(); // nothing said since she spoke
   assert.equal(asked, 0);
   assert.ok(has(c.log, "reached.react"));
 });

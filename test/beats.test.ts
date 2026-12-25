@@ -62,7 +62,7 @@ test("a question gets one detour per beat, then the next one moves the story on"
   }
 });
 
-test("asking if he is an AI is always answered and never uses up the detour", () => {
+test("asking if she is an AI is always answered and never uses up the detour", () => {
   for (const beat of BEATS.filter((b) => b !== "song")) {
     const r = play([...TO[beat], { ...ASKED, aboutAi: true }, { ...ASKED, aboutAi: true, at: 230 }]);
     assert.equal(lines(r.all).filter((l) => l === "i_am_ai").length, 2, beat);
@@ -73,12 +73,12 @@ test("asking if he is an AI is always answered and never uses up the detour", ()
   assert.deepEqual(lines(play([SONG_DONE], during.state).effects), ["thats_it", "i_am_ai", "question"]);
 });
 
-test("he admits the drift in his very next line, whatever the caller does", () => {
+test("she admits the drift in her very next line, whatever the caller does", () => {
   for (const e of [SPOKE, ASKED, { ...ASKED, aboutAi: true }, { type: "key_pressed" }, quiet(), { ...SPOKE, at: 200 }] as Ev[])
     assert.equal(lines(play([...TO.drift, e]).effects)[0], "admit", JSON.stringify(e));
 });
 
-test("silence waits, says one gentle line, then he carries on himself", () => {
+test("silence waits, says one gentle line, then she carries on herself", () => {
   for (const beat of ["reached", "heard", "opinion"] as Beat[]) {
     const wait = play([...TO[beat], quiet(3)]);
     assert.deepEqual(wait.effects, []);

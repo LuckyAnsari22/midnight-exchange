@@ -21,7 +21,7 @@ const showScreen = process.argv.includes("--screen");
 const useClaude = !!process.env.ANTHROPIC_API_KEY;
 const startedAt = Date.now();
 
-console.log(`Call ${caller.callCount}. ${useClaude ? "Claude writes his reactions." : "No ANTHROPIC_API_KEY, so every line comes from content/lines.json."}`);
+console.log(`Call ${caller.callCount}. ${useClaude ? "Claude writes her reactions." : "No ANTHROPIC_API_KEY, so every line comes from content/lines.json."}`);
 console.log("Type and press Enter to speak. Say nothing to stay silent. /key presses a phone key, /quit hangs up.\n");
 
 const BEATS = Object.keys(GOALS) as Beat[];
@@ -39,12 +39,12 @@ const finish = () => {
 const director = createDirector({
   code: randomUUID().slice(0, 8), lastSmallThing: caller.smallThing, limitSeconds: 1800,
   now: () => (Date.now() - startedAt) / 1000,
-  secondsPerChar: 0, // you read at your own speed, so his lines land at once
+  secondsPerChar: 0, // you read at your own speed, so her lines land at once
   clipSeconds: { murmurs: 2, drums: 0, bass: 0, melody: 0, song: 4 },
   write: useClaude ? (w) => respond({ ...w, callCount: caller.callCount }) : null,
   out: {
     say(token, last) {
-      if (token && !speaking) process.stdout.write("him: ");
+      if (token && !speaking) process.stdout.write("her: ");
       if (token) speaking = true;
       process.stdout.write(token);
       if (last) line("");
@@ -52,7 +52,7 @@ const director = createDirector({
     play: (clip) => line(`  [${CLIPS[clip]}]`),
     voice: () => {},
     screen: (e) => { if (showScreen) line(`  screen ${JSON.stringify(e)}`); },
-    beat: (b) => line(`\n-- ${BEATS.indexOf(b) + 1} of ${BEATS.length}: ${b}. His goal: ${GOALS[b]}`),
+    beat: (b) => line(`\n-- ${BEATS.indexOf(b) + 1} of ${BEATS.length}: ${b}. Her goal: ${GOALS[b]}`),
     end: () => finish(),
   },
 });

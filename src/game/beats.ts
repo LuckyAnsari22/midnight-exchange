@@ -2,11 +2,11 @@
 import { SCREEN_VERSION, type Beat, type Clip, type Effect, type GameEvent, type Line, type Piece, type ScreenBody } from "./events.ts";
 
 export const NOISE_SILENCE = 9;    // seconds of silence that end the noise
-export const QUIET = 8;            // seconds of silence before he does something
+export const QUIET = 8;            // seconds of silence before she does something
 const SETTLE = 2;                  // a short pause: they stopped talking, or the goodbye has landed
 const LAMPS = 40, DRIFT_LAMPS = 8;
 
-/** Seconds into the game when each beat should be done. Later than this he speaks briefly, and soon takes no detours. */
+/** Seconds into the game when each beat should be done. Later than this she speaks briefly, and soon takes no detours. */
 const DUE: Record<Beat, number> = { noise: 15, reached: 45, heard: 70, drift: 105, opinion: 135, song: 170, remember: 210, goodbye: 225 };
 const DETOUR_CUTOFF = 15;
 /** Still in one of these beats this late, there is no time for the rest: go straight to the whole song. */
@@ -71,7 +71,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   const playSong = () => play("song", false, true);
   const startSong = () => { enter("song"); screen({ type: "song" }); playSong(); };
 
-  /** He answers or carries on alone, then the story moves. Both paths lead to the same place. */
+  /** She answers or carries on alone, then the story moves. Both paths lead to the same place. */
   const moveOn = (how: "react" | "carry") => {
     say(how);
     if (s.stage === "opening") return askSmallThing();
@@ -157,7 +157,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   }
 
   if (event.type === "caller_interrupted") {
-    // The noise stops at once, but he waits for them to finish before he speaks.
+    // The noise stops at once, but she waits for them to finish before she speaks.
     if (s.beat === "noise") reach();
     return done();
   }
@@ -207,7 +207,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
       else if (event.quietFor < QUIET) break;                                       // 1. wait
       else if (s.stage === "drifting") { s.nudged = true; admit(); }                // 2. here, the admission is the gentle line
       else if (!s.nudged) { s.nudged = true; say("nudge"); }                        // 2. one gentle line
-      else if (s.beat === "remember") recall(false);                                // 3. he carries on himself
+      else if (s.beat === "remember") recall(false);                                // 3. she carries on herself
       else moveOn("carry");
       break;
   }

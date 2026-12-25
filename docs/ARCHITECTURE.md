@@ -39,12 +39,12 @@ Not written yet: `src/live/`, `web/`, the audio clips, `Dockerfile`, and the scr
 
 ## How the story runs
 
-- **Who writes what:** Claude writes only his reactions, his answers to questions, and support after distress. Everything else is a fixed line. If Claude fails or takes over 6 seconds, he says the fixed line instead.
+- **Who writes what:** Claude writes only her reactions, her answers to questions, and support after distress. Everything else is a fixed line. If Claude fails or takes over 6 seconds, she says the fixed line instead.
 - **What Claude gets:** the beat's goal, up to five lines approved by Lucky, and a word limit, all in the system prompt, where a caller can't write. The messages hold only what was said. The limit is enforced in code as the text streams.
 - **Gaps:** a line Lucky hasn't given yet is spoken as `[TODO_LUCKY: the question]`, in the terminal and on a call. Gaps are never sent to Claude. Run `npm run words` before going live.
 - **Models:** Anthropic's [model page](https://platform.claude.com/docs/en/models/overview), read 2026-12-25, rates Claude Haiku 5.5 (`claude-haiku-5-5`) "Fastest" and Claude Sonnet 5.6 (`claude-sonnet-5-6`) "Fast". **Neither has been measured here yet.** They think before speaking, which counts towards `max_tokens`, so we ask for low effort and leave room.
 - **Timing:** Twilio does not report when speech or a clip finishes, so the director estimates it: 0.06 seconds per character, plus each clip's length. **This is a guess until a live call.**
-- **Talking too soon:** words spoken before the caller has heard his question do not move the story on. If they cut the question off, he asks it again.
+- **Talking too soon:** words spoken before the caller has heard her question do not move the story on. If they cut the question off, she asks it again.
 - **Clips:** none are recorded, so calls skip them. The terminal prints a note instead.
 - **Time limit:** never applies after distress. If the caller then stays silent for five minutes, the call ends.
 

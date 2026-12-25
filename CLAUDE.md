@@ -11,7 +11,7 @@ You phone a character whose head is crowded. You speak, and everything stops. To
 2. Never invent a fact about Lucky's life. If a line needs one, write `TODO_LUCKY` and ask.
 3. Never save, log or show what a caller says. Save only: hashed number, call count, small-thing id, tape id, song progress, date. A tape is the caller's copy of the song they rebuilt; its id contains no caller words.
 4. No failing, no score, no blame, no hang-up as punishment.
-5. If asked, he says plainly that he is an AI character based on a real person's life.
+5. If asked, she says plainly that she is an AI character based on a real person's life.
 6. Safety beats story, always.
 7. Check Twilio features against current Twilio docs before using them. Say when something is untested on a live call.
 8. Small commits. Tests and typecheck pass before each one. Scripts must work in PowerShell.

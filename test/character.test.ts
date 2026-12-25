@@ -15,7 +15,7 @@ test("the length limit holds whatever Claude sends", () => {
   assert.deepEqual(run(["  Hi Sam. \n"], 20, 1), { said: "Hi Sam.", open: true });
 });
 
-test("each request carries the goal, his approved lines and the limit", () => {
+test("each request carries the goal, her approved lines and the limit", () => {
   const request = { beat: "drift", line: "react", length: "brief" } as const;
   const p = buildPrompt(request, 1, { "drift.admit": { text: "MINE", source: "MY_WORDS" }, nudge: { text: "DRAFT", source: "TODO_LUCKY" } });
   assert.ok(p.includes(GOALS.drift) && p.includes("- MINE") && p.includes(`${limitFor(request).words} words`));
@@ -28,6 +28,6 @@ test("in distress there is no goal, no example and no character", () => {
 });
 
 test("the caller always comes first and last, as Claude's API needs", () => {
-  const him = (content: string) => ({ role: "assistant" as const, content }), you = (content: string) => ({ role: "user" as const, content });
-  assert.deepEqual(toMessages([him("Okay so"), you("hello"), him("[TODO_LUCKY: x]"), you("Sam"), him("")]), [you("hello"), you("Sam")]);
+  const her = (content: string) => ({ role: "assistant" as const, content }), you = (content: string) => ({ role: "user" as const, content });
+  assert.deepEqual(toMessages([her("Okay so"), you("hello"), her("[TODO_LUCKY: x]"), you("Sam"), her("")]), [you("hello"), you("Sam")]);
 });

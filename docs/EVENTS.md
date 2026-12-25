@@ -24,12 +24,12 @@ No caller words, ever. Also never their name, number, hashed number, Twilio id, 
 | `type` | Extra field | When | Screen shows |
 |---|---|---|---|
 | `ring` | | The call starts | The phone rings |
-| `lamps` | `lit`: 0 to 40 | The noise changes: 40 at the start, 1 when he is reached, 8 when he drifts, 1 when he admits it | That many lamps lit |
-| `reached` | | The noise ends | He looks up |
-| `drift` | | His mind wanders | He looks away |
+| `lamps` | `lit`: 0 to 40 | The noise changes: 40 at the start, 1 when she is reached, 8 when she drifts, 1 when she admits it | That many lamps lit |
+| `reached` | | The noise ends | She looks up |
+| `drift` | | Her mind wanders | She looks away |
 | `piece` | `piece`: `drums`, `bass` or `melody` | A piece is won | That sound bar fills |
 | `song` | | The whole tune starts | All three bars play |
-| `remember` | | He asks about the small thing | He waits |
+| `remember` | | She asks about the small thing | She waits |
 | `goodbye` | | The farewell, or the caller hung up | Resting screen |
 
 ## Order

@@ -9,7 +9,7 @@ export interface Caller {
   id: string;                  // salted hash of the phone number, never the number itself
   callCount: number;
   lastCallDate: string | null; // YYYY-MM-DD
-  smallThing: string | null;   // id of the last small thing he asked them to hold
+  smallThing: string | null;   // id of the last small thing she asked them to hold
   songProgress: Piece[];       // pieces won in the last call
   tapeId: string | null;       // random id for their copy of the song, once it is whole
 }
