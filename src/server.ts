@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
+import { arrange, BARS, isTape } from "./game/tape.ts";
 import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
@@ -47,6 +48,11 @@ const http = createServer(async (req, res) => {
   if (path.startsWith("/board/")) {
     const file = path.slice(7) || "index.html", type = Object.hasOwn(BOARD, file) && BOARD[file];
     if (type) { res.setHeader("content-type", `${type}; charset=utf-8`); res.setHeader("cache-control", "no-cache"); res.end(readFileSync(new URL(`../web/board/${file}`, import.meta.url))); return; }
+  }
+  if (path.startsWith("/tape/")) {
+    // The id is the whole tape, so there is nothing to look up and nothing about the caller to leak.
+    const id = path.slice(6);
+    if (isTape(id)) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ tape: id, bars: BARS, ...arrange(id) })); return; }
   }
   if (path.startsWith("/audio/")) {
     const clip = clipFile(path);

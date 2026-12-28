@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { arrange } from "../src/game/tape.ts";
 import { startServer } from "./helpers/harness.ts";
 
 // Plain JavaScript for the browser, so it has no types.
@@ -37,5 +38,14 @@ test("the server shows the screen, and only its own files", async () => {
     assert.match((await get("/board")).headers.get("content-type")!, /text\/html/);
     assert.match((await get("/board/room.js")).headers.get("content-type")!, /text\/javascript/);
     for (const bad of ["/board/..%2f..%2fpackage.json", "/board/nope.js", "/board/constructor"]) assert.equal((await get(bad)).status, 404, bad);
+  } finally { await server.stop(); }
+});
+
+test("anyone with a tape's id can read its arrangement, and nothing else", async () => {
+  const server = await startServer();
+  try {
+    const get = (id: string) => fetch(`http://127.0.0.1:${server.port}/tape/${id}`);
+    assert.deepEqual(await (await get("3f9a")).json(), { tape: "3f9a", bars: 16, ...arrange("3f9a") });
+    for (const bad of ["", "3f9", "zzzz", "3f9a/x"]) assert.equal((await get(bad)).status, 404, bad);
   } finally { await server.stop(); }
 });
