@@ -11,7 +11,7 @@ You phone a character whose head is crowded. You speak, and everything stops. To
 2. Never invent a fact about Lucky's life. If a line needs one, write `TODO_LUCKY` and ask.
 3. Never save, log or show what a caller says. Save only: hashed number, call count, small-thing id, tape id, song progress, date. A tape is the caller's copy of the song they rebuilt; its id contains no caller words.
 4. No failing, no score, no blame, no hang-up as punishment.
-5. If asked, he says plainly that he is an AI character based on a real person's life.
+5. If asked, she says plainly that she is an AI character based on a real person's life.
 6. Safety beats story, always.
 7. Check Twilio features against current Twilio docs before using them. Say when something is untested on a live call.
 8. Small commits. Tests and typecheck pass before each one. Scripts must work in PowerShell.
@@ -24,15 +24,15 @@ noise > reached > heard (drums) > drift (bass) > opinion (melody) > song > remem
 
 ## Where things go
 
-- `src/server.ts`: routes only. `src/call/`: one phone call and its Twilio messages.
+- `src/server.ts`: routes only. `src/call/`: one phone call and its Twilio messages. `director.ts` runs the story for both calls and the terminal.
 - `src/game/`: pure beat rules. `src/character/`: prompt and Claude. `src/safety/`: distress handling.
 - `src/store/`: saved data and limits. `src/live/`: events to screens.
 - `web/`: plain HTML and JavaScript modules, no framework, no build step.
-- `content/`: fixed lines, each with a source of `MY_WORDS` or `TODO_LUCKY`.
+- `content/`: fixed lines and small things, each with a source of `MY_WORDS` or `TODO_LUCKY`. A gap has empty text and one question. Never fill it for Lucky.
 
 ## Right now
 
-Midnight Exchange is gone. A placeholder character answers and chats, but there are no beats, song or screen yet. His fixed lines in `src/` are placeholders too (`TODO_LUCKY`). Nothing has run on a live call, and `docs/SAFETY.md` must be finished before the number is public.
+The whole story plays, in the terminal and over `/relay`, with gaps where Lucky's words are missing. Still missing: real recordings (`npm run audio` makes placeholder tones, see `docs/AUDIO.md`), the pixel screen, Lucky's own words, and any live call. Distress detection is an unreviewed draft. What she says then is fixed text in `docs/SAFETY.md`, still empty, and production won't start without it.
 
 ## Commands
 
@@ -40,4 +40,8 @@ Midnight Exchange is gone. A placeholder character answers and chats, but there 
 npm test
 npm run typecheck
 npm run chat -- +15550000001
+npm run words
+npm run sim
+npm run audio
+npm run compare
 ```
