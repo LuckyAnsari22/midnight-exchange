@@ -11,7 +11,7 @@ No caller words, ever. `room` shows that some caller has finished calls before, 
 | Field | Type | Meaning |
 |---|---|---|
 | `v` | number | Version of this contract, now `1`. A screen ignores versions it doesn't know |
-| `call` | string | Random code made for this call. Never derived from the caller or Twilio |
+| `call` | string | Random code for this call, never derived from the caller or Twilio. A web page chooses its own, so it can follow its own call |
 | `seq` | number | 0, 1, 2 and so on within a call. A gap means the screen missed something |
 | `type` | string | One of the types below |
 
@@ -46,6 +46,6 @@ A full call sends:
 
 ## To decide
 
-- How a screen picks which call to follow when several run at once.
+- Which call the big screen follows when several run at once. The web page follows its own.
 - Server-sent events or WebSocket. Server-sent events fit one-way data and need no new dependency.
 - What a screen receives if it joins mid-call.
