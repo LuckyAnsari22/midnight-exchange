@@ -4,7 +4,7 @@ One-way messages from our server to the pixel screen. `src/game/beats.ts` create
 
 ## Privacy
 
-No caller words, ever. Also never their name, number, hashed number, Twilio id, the small thing, or whether they remembered it. The screen is not told about distress, silence, or why a call ended. A test checks that events contain only the fields below.
+No caller words, ever. `room` shows that some caller has finished calls before, never who. Also never their name, number, hashed number, Twilio id, the small thing, or whether they remembered it. The screen is not told about distress, silence, or why a call ended. A test checks that events contain only the fields below.
 
 ## Every event
 
@@ -24,6 +24,7 @@ No caller words, ever. Also never their name, number, hashed number, Twilio id, 
 | `type` | Extra field | When | Screen shows |
 |---|---|---|---|
 | `ring` | | The call starts | The phone rings |
+| `room` | `tapes`: 0 to 12 | Straight after `ring` | That many tapes on the shelf, and one more thing in the room for each |
 | `lamps` | `lit`: 0 to 40 | The noise changes: 40 at the start, 1 when she is reached, 8 when she drifts, 1 when she admits it | That many lamps lit |
 | `reached` | | The noise ends | She looks up |
 | `drift` | | Her mind wanders | She looks away |
@@ -37,7 +38,7 @@ No caller words, ever. Also never their name, number, hashed number, Twilio id, 
 
 A full call sends:
 
-`ring`, `lamps` 40, `reached`, `lamps` 1, `piece` drums, `drift`, `lamps` 8, `lamps` 1, `piece` bass, `piece` melody, `song`, `tape`, `remember`, `goodbye`
+`ring`, `room`, `lamps` 40, `reached`, `lamps` 1, `piece` drums, `drift`, `lamps` 8, `lamps` 1, `piece` bass, `piece` melody, `song`, `tape`, `remember`, `goodbye`
 
 - A caller can hang up at any point, so `goodbye` can follow anything.
 - When a call runs very late, the missing pieces arrive together just before `song`.

@@ -38,7 +38,7 @@ const finish = () => {
 };
 
 const director = createDirector({
-  code: randomUUID().slice(0, 8), lastSmallThing: caller.smallThing, limitSeconds: 1800,
+  code: randomUUID().slice(0, 8), lastSmallThing: caller.smallThing, tapes: caller.tapes.length, limitSeconds: 1800,
   now: () => (Date.now() - startedAt) / 1000,
   clipSeconds: { murmurs: 2, drums: 0, bass: 0, song: 4 },
   judge: useClaude ? (recent) => claudeSeesDistress(recent) : null,

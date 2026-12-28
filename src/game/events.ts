@@ -7,8 +7,9 @@ export type Clip = "murmurs" | "drums" | "bass" | "song";
 
 /** `at` is seconds since the call started. The rules never read a clock themselves. */
 export type GameEvent = { at: number } & (
-  /** `code` is random and made for the screen. `lastSmallThing` is the id saved from the previous call. */
-  | { type: "call_started"; code: string; smallThings: string[]; lastSmallThing?: string | null }
+  /** `code` is random and made for the screen. `lastSmallThing` is the id saved from the previous call.
+   * `tapes`: how many are already on her shelf. */
+  | { type: "call_started"; code: string; smallThings: string[]; lastSmallThing?: string | null; tapes?: number }
   /** `remembered` matters only in the remember beat, `wantsGame` only after distress. */
   | { type: "caller_spoke"; remembered?: boolean; wantsGame?: boolean }
   /** The caller has started talking. Their words follow as caller_spoke or caller_asked_question. */
@@ -44,6 +45,8 @@ export type Line =
 export const SCREEN_VERSION = 1;
 export type ScreenBody =
   | { type: "ring" | "reached" | "drift" | "song" | "remember" | "goodbye" }
+  /** Tapes on the shelf before this call. Her room has one more thing in it for each. */
+  | { type: "room"; tapes: number }
   | { type: "lamps"; lit: number }
   | { type: "piece"; piece: Piece }
   /** The caller's own arrangement. It says nothing about who they are. */

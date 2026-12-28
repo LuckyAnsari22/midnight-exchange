@@ -67,6 +67,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   const director = createDirector({
     code: randomUUID().slice(0, 8), // for the screen: never derived from the caller or Twilio
     lastSmallThing: caller.smallThing,
+    tapes: caller.tapes.length,
     now: () => (Date.now() - startedAt) / 1000 * config.simSpeed,
     clipSeconds: clipLengths(),
     limitSeconds: config.maxCallSeconds,

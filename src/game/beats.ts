@@ -117,7 +117,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
     const last = event.smallThings.indexOf(event.lastSmallThing ?? "");
     s.lastSmallThing = last >= 0 ? event.smallThings[last] : null;
     s.smallThing = event.smallThings[(last + 1) % event.smallThings.length] ?? "";
-    screen({ type: "ring" }); screen({ type: "lamps", lit: LAMPS });
+    screen({ type: "ring" }); screen({ type: "room", tapes: event.tapes ?? 0 }); screen({ type: "lamps", lit: LAMPS });
     play("murmurs", true, true);
     return done();
   }

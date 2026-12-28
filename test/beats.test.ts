@@ -200,7 +200,7 @@ test("20,000 random events never break the rules", () => {
   let seed = 7; const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
   const pool: Ev[] = [SPOKE, { ...SPOKE, remembered: true }, { ...SPOKE, wantsGame: true }, ASKED, { ...ASKED, aboutAi: true }, { type: "caller_interrupted" },
     { type: "key_pressed" }, quiet(3), quiet(), quiet(), SONG_DONE, SONG_DONE, { type: "clip_finished", clip: "murmurs" }, { type: "distress" }];
-  const allowed: Record<string, string[]> = { lamps: ["lit"], piece: ["piece"], tape: ["tape"] };
+  const allowed: Record<string, string[]> = { lamps: ["lit"], piece: ["piece"], tape: ["tape"], room: ["tapes"] };
   for (let game = 0; game < 500; game++) {
     const events: Ev[] = [START]; let at = 0;
     for (let i = 0; i < 40; i++) events.push({ ...pool[rnd(pool.length)], at: (at += rnd(8)) });
@@ -248,4 +248,9 @@ test("a serious moment during the noise does not count as waiting", () => {
   const back = play([START, { type: "distress", at: 1 }, { ...SPOKE, wantsGame: true, at: 100 }]).state;
   assert.equal(back.tape, mark("opening", "spoke", 1));
   assert.equal(back.beganAt, 1);
+});
+
+test("the room starts with one tape for each finished call", () => {
+  assert.deepEqual(screens(play([START]).effects).map((e) => e.type), ["ring", "room", "lamps"]);
+  for (const tapes of [undefined, 0, 3]) assert.equal((screens(play([{ ...START, tapes }]).effects)[1] as { tapes: number }).tapes, tapes ?? 0);
 });
