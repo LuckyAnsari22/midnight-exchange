@@ -2,9 +2,11 @@
 
 A phone call with a character whose head is too crowded to listen. Forty murmurs play at once. You speak, and everything stops. By staying with one thing at a time, you help her rebuild a song she can't remember: drums, then bass, then melody. Nobody can fail.
 
+Every caller leaves with their own tape: an arrangement of the song made from how and when they brought each part back. It goes on her shelf, and her room has one more thing in it when they call again.
+
 Built for the **Twilio Voice AI Hackathon, Track 2**. It is a story game, not therapy.
 
-> **Status:** in progress. The whole story plays in the terminal, with some of her lines still to be written, and the same code answers calls. The clips, the song and the pixel screen are not made yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
+> **Status:** in progress. The whole story plays in the terminal, with some of her lines still to be written, and the same code answers calls. The clips, the song, the finished pixel screen and the page that plays a tape are not made yet, and nothing has been tested on a live call. It replaces an earlier version, Midnight Exchange.
 
 ## How it works
 

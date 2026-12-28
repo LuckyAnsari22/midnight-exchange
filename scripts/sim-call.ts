@@ -16,7 +16,7 @@ const CHARS_PER_SECOND = 15;
 const CLIPS = { noise: 9, "piece-1": 6, "piece-2": 6, song: 25 };
 export const CALLERS = ["chatty", "silent", "rambling", "interrupting", "dropped", "distressed", "hinting"] as const;
 export type Caller = (typeof CALLERS)[number];
-export interface SimOptions { speed?: number; clips?: boolean; events?: boolean; rejectVoice?: boolean; claude?: "fake" | "slow" | "down" | "real"; show?: (line: string) => void }
+export interface SimOptions { speed?: number; clips?: boolean; events?: boolean; rejectVoice?: boolean; claude?: "fake" | "slow" | "down" | "real"; from?: string; show?: (line: string) => void }
 export interface Result { transcript: string[]; played: string[]; endedByHer: boolean; seconds: number; hushedAfter: number | null; problems: string[] }
 
 /** Words that make the fake Claude slow or broken. Real callers never say them. */
@@ -31,7 +31,7 @@ export async function simulate(who: Caller, port: number, o: SimOptions = {}): P
   const transcript: string[] = [], played: string[] = [], problems: string[] = [];
   const note = (line: string) => { const l = `${now().toFixed(1).padStart(6)}s  ${line}`; transcript.push(l); o.show?.(l); };
 
-  let link = await dial(port, { sessionId: session, from: `+1555${Math.floor(1e6 + Math.random() * 9e6)}` });
+  let link = await dial(port, { sessionId: session, from: o.from ?? `+1555${Math.floor(1e6 + Math.random() * 9e6)}` });
   let read = 0, up = true, over = false;
   const missed: object[] = [];           // Twilio keeps events while the connection is down, then replays them
   const send = (m: object) => { if (up && !over) link.send(m); else missed.push(m); };
