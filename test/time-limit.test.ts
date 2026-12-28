@@ -1,5 +1,4 @@
 import { test } from "node:test";
-import assert from "node:assert/strict";
 import { spoken } from "../src/content.ts";
 import { dial, fakeClaude, startServer } from "./helpers/harness.ts";
 
