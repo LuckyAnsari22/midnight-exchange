@@ -8,6 +8,7 @@ export const config = {
   model: process.env.MODEL ?? "claude-sonnet-5-5",
   maxCallSeconds: num(process.env.MAX_CALL_SECONDS, 300),
   maxCallsPerCallerPerDay: num(process.env.MAX_CALLS_PER_CALLER_PER_DAY, 6),
+  maxCallsAtOnce: num(process.env.MAX_CALLS_AT_ONCE, 5),
   globalDailyMinutes: num(process.env.GLOBAL_DAILY_MINUTES, 120),
   hashSalt: process.env.CALLER_HASH_SALT || DEV_SALT,
   // ElevenLabs' default ConversationRelay voice, until Lucky picks one
