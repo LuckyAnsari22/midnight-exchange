@@ -4,6 +4,9 @@ Decisions made since:
 - 2026-12-25: save both the tape id and the song progress (see CLAUDE.md rule 3).
 - 2026-12-25: a tape is the caller's copy of the song. Its id stands for the song they rebuilt and contains no caller words.
 - 2026-12-25: the character is "she". The plan below still says "he".
+- 2026-12-28: two additions, still with no score, no failing and no streaks:
+  - Your tape. Every caller leaves with their own arrangement of the song. Code picks it from how and when they brought each part back, never from their words. No arrangement is better than another.
+  - Her room remembers. Each finished call puts its tape on her shelf and adds one thing to her room. The things come from Lucky.
 -->
 # One Line at a Time: verdict and research prompts
 
