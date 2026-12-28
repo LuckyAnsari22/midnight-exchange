@@ -30,9 +30,11 @@ const LEADS: Piece[][] = [["drums"], ["bass"], ["melody"], ["bass", "melody"]];
 /** How a piece plays once it is in, repeating every five bars. The first bar always sounds. */
 const PATTERNS = [[2, 2, 2, 2, 2], [2, 2, 0, 2, 2], [2, 0, 2, 0, 2], [2, 0, 0, 2, 2]];
 
+const read = (m: string) => { const n = parseInt(m, 16); return { touch: n >> 2, feel: n & 3 }; };
+
 export function arrange(id: string): Arrangement {
   if (!isTape(id)) throw new Error("not a tape");
-  const [opening, ...pieces] = [...id].map((m) => { const n = parseInt(m, 16); return { touch: n >> 2, feel: n & 3 }; });
+  const [opening, ...pieces] = [...id].map(read);
   const song: Arrangement = { drums: [], bass: [], melody: [] };
   (["drums", "bass", "melody"] as const).forEach((piece, n) => {
     const { touch, feel } = pieces[n], leads = LEADS[opening.touch].includes(piece);
@@ -44,4 +46,13 @@ export function arrange(id: string): Arrangement {
   // Nobody is left in silence: the melody hums through an empty bar.
   for (let bar = 0; bar < BARS; bar++) if (!song.drums[bar] && !song.bass[bar] && !song.melody[bar]) song.melody[bar] = 1;
   return song;
+}
+
+/** How each part came back. `within` is the most seconds it took, or null if it was longer than `over`. */
+export function story(id: string) {
+  if (!isTape(id)) throw new Error("not a tape");
+  return [...id].map((m, n) => {
+    const { touch, feel } = read(m), part = (["opening", "drums", "bass", "melody"] as const)[n], steps = n ? PIECE_STEPS : NOISE_STEPS;
+    return { part, touch: TOUCHES[touch], within: steps[feel] ?? null, over: steps[feel - 1] ?? 0 };
+  });
 }

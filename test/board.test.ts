@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrange } from "../src/game/tape.ts";
+import { arrange, story } from "../src/game/tape.ts";
 import { startServer } from "./helpers/harness.ts";
 
 // Plain JavaScript for the browser, so it has no types.
@@ -45,7 +45,9 @@ test("anyone with a tape's id can read its arrangement, and nothing else", async
   const server = await startServer();
   try {
     const get = (id: string) => fetch(`http://127.0.0.1:${server.port}/tape/${id}`);
-    assert.deepEqual(await (await get("3f9a")).json(), { tape: "3f9a", bars: 16, ...arrange("3f9a") });
-    for (const bad of ["", "3f9", "zzzz", "3f9a/x"]) assert.equal((await get(bad)).status, 404, bad);
+    assert.deepEqual(await (await get("3f9a.json")).json(), { tape: "3f9a", bars: 16, ...arrange("3f9a"), story: story("3f9a") });
+    assert.match((await get("3f9a")).headers.get("content-type")!, /text\/html/);
+    for (const file of ["player.js", "cassette.js", "sound.js"]) assert.match((await fetch(`http://127.0.0.1:${server.port}/player/${file}`)).headers.get("content-type")!, /text\/javascript/, file);
+    for (const bad of ["", "3f9", "zzzz", "zzzz.json", "3f9a/x", "3f9a.js", ".json"]) assert.equal((await get(bad)).status, 404, bad);
   } finally { await server.stop(); }
 });

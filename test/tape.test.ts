@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { arrange, BARS, isTape, mark, TOUCHES } from "../src/game/tape.ts";
+import { arrange, BARS, isTape, mark, story, TOUCHES } from "../src/game/tape.ts";
 
 const every = Array.from({ length: 16 ** 4 }, (_, n) => n.toString(16).padStart(4, "0"));
 
@@ -35,4 +35,12 @@ test("no tape is worse than another: none has a silent bar or a missing part, an
     for (let bar = 0; bar < BARS; bar++) assert.ok(parts.some((p) => p[bar] > 0), `${id} is silent in bar ${bar}`);
     for (const p of parts) assert.deepEqual(p.slice(-4), [2, 2, 2, 2], id);
   }
+});
+
+test("a tape can tell how each part came back", () => {
+  const id = mark("opening", "waited", 9) + mark("drums", "asked", 5) + mark("bass", "key", 20) + mark("melody", "spoke", 30);
+  assert.deepEqual(story(id), [
+    { part: "opening", touch: "waited", within: null, over: 7 }, { part: "drums", touch: "asked", within: 12, over: 0 },
+    { part: "bass", touch: "key", within: 22, over: 12 }, { part: "melody", touch: "spoke", within: 35, over: 22 },
+  ]);
 });
