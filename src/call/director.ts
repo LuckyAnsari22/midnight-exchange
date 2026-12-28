@@ -37,6 +37,7 @@ export interface DirectorOptions {
   now: () => number;                    // seconds since the call started
   code: string;                         // random, for the screen
   lastSmallThing: string | null;
+  tapes?: number;                       // already on her shelf
   clipSeconds: Record<Clip, number | null>; // null: no such clip, so she has a line for it
   limitSeconds: number;
 }
@@ -244,7 +245,7 @@ export function createDirector(o: DirectorOptions) {
     get history() { return history; },
     /** Resolves when she has finished writing what she is saying now. */
     idle: () => work,
-    start() { apply({ type: "call_started", code: o.code, smallThings: SMALL_THINGS.map((t) => t.id), lastSmallThing: o.lastSmallThing }); },
+    start() { apply({ type: "call_started", code: o.code, smallThings: SMALL_THINGS.map((t) => t.id), lastSmallThing: o.lastSmallThing, tapes: o.tapes }); },
 
     // ---- the caller ----
 
