@@ -4,8 +4,8 @@ import { arrange, BARS, isTape, story } from "./game/tape.ts";
 import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
-import { admit, CLOSED_LINE } from "./store/limits.ts";
-import { relayTwiml, sayAndHangup } from "./call/twiml.ts";
+import { admit, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
+import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { handleCall } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
@@ -72,6 +72,14 @@ const http = createServer(async (req, res) => {
     const caller = store.caller(params.From ?? "unknown");
     const verdict = admit(store, caller.id);
     xml(res, verdict.ok ? relayTwiml() : sayAndHangup(CLOSED_LINE));
+    return;
+  }
+  if (path === "/ended" && req.method === "POST") {
+    const params = await readForm(req);
+    if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
+    const failed = params.SessionStatus === "failed";
+    if (failed) console.error("call failed:", /^\d{1,6}$/.test(params.ErrorCode ?? "") ? params.ErrorCode : "no code"); // never Twilio's text
+    xml(res, failed ? sayAndHangup(FAILED_LINE) : hangup());
     return;
   }
   res.statusCode = 404; res.end();

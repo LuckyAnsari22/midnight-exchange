@@ -27,3 +27,5 @@ export function addMinutes(store: Store, seconds: number, now = new Date()) {
 }
 
 export const CLOSED_LINE = "The line is resting for today. Please call again tomorrow.";
+/** Said by Twilio, not by her, when a call breaks. */
+export const FAILED_LINE = "Something went wrong on our side, not yours. Please call again.";
