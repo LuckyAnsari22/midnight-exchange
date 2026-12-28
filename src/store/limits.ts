@@ -1,13 +1,15 @@
 import { config } from "../config.ts";
 import { day, type Caller, type Store } from "./store.ts";
 
-export type Verdict = { ok: true } | { ok: false; reason: "caller_limit" | "global_budget" };
+export type Verdict = { ok: true } | { ok: false; reason: "caller_limit" | "global_budget" | "busy" };
 
-/** Decide whether a new call may start. Call before answering with ConversationRelay. */
-export function admit(store: Store, callerId: string, now = new Date()): Verdict {
+/** Decide whether a new call may start. Call before answering with ConversationRelay.
+ * `inProgress`: calls happening now. The minute budget can't see them until they end. */
+export function admit(store: Store, callerId: string, inProgress = 0, now = new Date()): Verdict {
   const u = store.usage(now);
   if (u.minutes >= config.globalDailyMinutes) return { ok: false, reason: "global_budget" };
   if ((u.perCaller[callerId] ?? 0) >= config.maxCallsPerCallerPerDay) return { ok: false, reason: "caller_limit" };
+  if (inProgress >= config.maxCallsAtOnce) return { ok: false, reason: "busy" };
   return { ok: true };
 }
 
@@ -26,6 +28,7 @@ export function addMinutes(store: Store, seconds: number, now = new Date()) {
   store.save();
 }
 
+export const BUSY_LINE = "The line is busy. Please call again in a few minutes.";
 export const CLOSED_LINE = "The line is resting for today. Please call again tomorrow.";
 /** Said by Twilio, not by her, when a call breaks. */
 export const FAILED_LINE = "Something went wrong on our side, not yours. Please call again.";

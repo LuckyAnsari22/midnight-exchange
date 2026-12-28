@@ -19,6 +19,7 @@ const REPLAY_MS = 250;
 
 /** Calls in progress by Twilio sessionId, so a reconnect finds its call. In memory only. */
 const calls = new Map<string, Call>();
+export const callsInProgress = () => calls.size;
 
 type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect" };
 type Call = ReturnType<typeof startCall>;

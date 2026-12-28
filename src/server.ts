@@ -4,10 +4,10 @@ import { arrange, BARS, isTape, story } from "./game/tape.ts";
 import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
-import { admit, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
+import { admit, BUSY_LINE, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
 import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
-import { handleCall } from "./call/session.ts";
+import { callsInProgress, handleCall } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
 import { watch } from "./live/hub.ts";
 import { LINES, SAFETY_LINES } from "./content.ts";
@@ -70,8 +70,8 @@ const http = createServer(async (req, res) => {
     const params = await readForm(req);
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     const caller = store.caller(params.From ?? "unknown");
-    const verdict = admit(store, caller.id);
-    xml(res, verdict.ok ? relayTwiml() : sayAndHangup(CLOSED_LINE));
+    const verdict = admit(store, caller.id, callsInProgress());
+    xml(res, verdict.ok ? relayTwiml() : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
     return;
   }
   if (path === "/ended" && req.method === "POST") {

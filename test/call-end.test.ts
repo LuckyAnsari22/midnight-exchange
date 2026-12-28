@@ -1,7 +1,7 @@
 // What Twilio is told to do once ConversationRelay is finished, whether it went well or not.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { HOST, sign, startServer, type Running } from "./helpers/harness.ts";
+import { dial, HOST, sign, startServer, type Running } from "./helpers/harness.ts";
 import { relayTwiml } from "../src/call/twiml.ts";
 
 let server: Running;
@@ -27,4 +27,18 @@ test("a call that ended normally just ends", async () => {
 
 test("strangers can't report endings", async () => {
   assert.equal((await post({ SessionStatus: "failed" }, "nope")).status, 403);
+});
+
+test("when too many people are on the line, the next caller hears that it is busy", async () => {
+  const small = await startServer({ MAX_CALLS_AT_ONCE: "1" });
+  try {
+    const params = { From: "+15550123" };
+    const ring = async () => (await fetch(`http://127.0.0.1:${small.port}/twiml`, { method: "POST", headers: { "x-twilio-signature": sign(`https://${HOST}/twiml`, params) }, body: new URLSearchParams(params) })).text();
+    assert.match(await ring(), /<ConversationRelay/);
+    const call = await dial(small.port, { sessionId: "VX-busy" });
+    await call.until("her first line", (m) => m.type === "text");
+    assert.match(await ring(), /busy/);
+    await call.hangUp();
+    assert.match(await ring(), /<ConversationRelay/);
+  } finally { await small.stop(); }
 });
