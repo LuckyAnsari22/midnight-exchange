@@ -24,8 +24,9 @@ const missing = Object.entries(clipLengths()).filter(([, seconds]) => !seconds).
 if (missing.length) console.warn(`No clip for: ${missing.join(", ")}. She has a line for each.`);
 
 /** The pages. Only these files are served, from web/. */
-const PAGES: Record<string, string> = { "/board/": "board/index.html" };
-for (const file of ["board/board.js", "board/stage.js", "board/room.js", "board/palettes.js", "player/player.js", "player/cassette.js", "player/sound.js"]) PAGES[`/${file}`] = file;
+const PAGES: Record<string, string> = { "/": "call/index.html", "/board/": "board/index.html" };
+for (const file of ["call/call.js", "call/flow.js", "board/board.js", "board/stage.js", "board/room.js", "board/palettes.js", "player/player.js", "player/cassette.js", "player/sound.js"]) PAGES[`/${file}`] = file;
+const SDK = new URL("../node_modules/@twilio/voice-sdk/dist/twilio.min.js", import.meta.url);
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
 const browser = browserKeys(process.env);
@@ -51,6 +52,10 @@ const http = createServer(async (req, res) => {
   // A tape's id is the whole tape, so there is nothing to look up and nothing about the caller to leak.
   const [, id, data] = /^\/tape\/([^/.]*)(\.json)?$/.exec(path) ?? [];
   if (isTape(id) && data) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ tape: id, bars: BARS, ...arrange(id), story: story(id) })); return; }
+  if (path === "/sdk/twilio.min.js") { // Twilio's Voice JavaScript SDK, as published
+    res.setHeader("content-type", "text/javascript; charset=utf-8"); res.setHeader("cache-control", "max-age=3600"); res.end(readFileSync(SDK)); return;
+  }
+  if (path === "/call-info") { res.setHeader("content-type", "application/json"); res.setHeader("cache-control", "no-cache"); res.end(JSON.stringify({ browser: Boolean(browser), phone: config.phone })); return; }
   const page = isTape(id) ? "player/index.html" : Object.hasOwn(PAGES, path) && PAGES[path];
   if (page) {
     res.setHeader("content-type", `${page.endsWith(".js") ? "text/javascript" : "text/html"}; charset=utf-8`); res.setHeader("cache-control", "no-cache");

@@ -30,6 +30,9 @@ Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and
 - [ ] Create a TwiML app with the voice address `https://<host>/twiml`, HTTP POST.
 - [ ] Create a Standard API key. Restricted keys can't make tokens.
 - [ ] Fill in the four browser settings in `.env`.
+- [ ] Open `https://<host>/` and press "Call her". Check that she can hear you, that you can hear her, and that speaking over her works without headphones too.
+- [ ] Watch the lamps during the call: they should follow yours, even while someone else is calling.
+- [ ] Hang up, then press "Play your tape".
 
 ## Questions only a real call can answer
 

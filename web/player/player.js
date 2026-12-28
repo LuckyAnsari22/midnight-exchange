@@ -5,6 +5,7 @@ import { drawCassette, H, PIECES, W } from "./cassette.js";
 import { BAR_SECONDS, schedule } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
+const page = document.documentElement; // innerWidth would grow with a canvas that is too wide, as after turning a phone
 const id = location.pathname.split("/").pop();
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const NAMES = { opening: "The noise stopped", drums: "The drums came back", bass: "The bass came back", melody: "The melody came back" };
@@ -17,8 +18,8 @@ function draw() {
   if (ctx && at >= length) return stop("The tape has finished.");
   const look = { done: at / length, bar: ctx ? Math.floor(at / BAR_SECONDS) : -1, turn: still.matches ? 0 : Math.floor(at * 3) };
   // Nothing moves between steps, so paint only when something changed.
-  const now = [Math.round(look.done * 5), look.bar, look.turn, innerWidth, innerHeight, devicePixelRatio].join();
-  if (now !== shown) { shown = now; paint($("cassette"), drawCassette(tape, look), W, { x: 0, y: 0, w: W, h: H }, PALETTES.tube, innerWidth, Math.max(H, innerHeight * 0.55)); }
+  const now = [Math.round(look.done * 5), look.bar, look.turn, page.clientWidth, page.clientHeight, devicePixelRatio].join();
+  if (now !== shown) { shown = now; paint($("cassette"), drawCassette(tape, look), W, { x: 0, y: 0, w: W, h: H }, PALETTES.tube, page.clientWidth, Math.max(H, page.clientHeight * 0.55)); }
   if (ctx) frame = requestAnimationFrame(draw);
 }
 function stop(why) {

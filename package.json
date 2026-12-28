@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",
+    "@twilio/voice-sdk": "^2.19.2",
     "ws": "^8.18.0"
   },
   "devDependencies": {
