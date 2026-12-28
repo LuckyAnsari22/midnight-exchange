@@ -21,7 +21,9 @@ export function relayTwiml(): string {
     dtmfDetection: "true",
   };
   const a = Object.entries(attrs).map(([k, v]) => `${k}="${esc(v)}"`).join(" ");
-  return response(`<Connect><ConversationRelay ${a}/></Connect>`);
+  // Without an action, a session that fails to connect just goes silent and hangs up.
+  return response(`<Connect action="https://${esc(config.publicHost)}/ended" method="POST"><ConversationRelay ${a}/></Connect>`);
 }
 
+export const hangup = () => response("<Hangup/>");
 export const sayAndHangup = (text: string) => response(`<Say>${esc(text)}</Say><Hangup/>`);

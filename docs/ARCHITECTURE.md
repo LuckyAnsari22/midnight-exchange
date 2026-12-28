@@ -62,6 +62,7 @@ Not written yet: the finished screen (`web/board/` has only the rough room in th
 | The murmurs are missing | Her racing thoughts start at once |
 | Drums or bass are missing | `missing_piece`, and the piece still counts. The melody has no clip: it starts the song |
 | The whole song is missing | `missing_song`, then the story carries on |
+| Twilio can't connect to us, or refuses our voice settings | `FAILED_LINE`, said by Twilio. The error code is logged |
 | Her second voice is refused | The same lines in one voice. If going back to her normal voice fails, we try once more |
 
 ## Twilio facts
@@ -71,6 +72,7 @@ Read in Twilio's docs on 2026-12-25. **None of it has been tested on a live call
 - **Play:** `source`, `loop`, `preemptible` and `interruptible`. A preemptible clip or line is stopped by the next one.
 - **Interrupt:** sent when the caller speaks over speech playback, with `utteranceUntilInterrupt`. `interruptible="any"` lets a key press stop her too.
 - **Config:** a new voice applies to text sent afterwards, so we send it between replies. If any value is wrong the whole message is refused with an `error`, and the call goes on as before.
+- **Endings:** `<Connect action>` is called when the session ends, with `SessionStatus` and, after a failure, `ErrorCode`. A wrong voice or speech model never reaches `/relay`: it fails with 64101. Read 2026-12-28.
 - **Keys:** a `dtmf` message with one `digit`.
 - **Playback:** `events="speaker-events tokens-played"` reports when she or the caller is speaking, and what was just played.
 - **Input while she speaks:** `reportInputDuringAgentSpeech` is `none` by default, so distress during the song would never reach us. We set `any`.
