@@ -16,5 +16,9 @@ test("TwiML turns off the profanity filter and enables reconnect", () => {
   const x = relayTwiml();
   assert.match(x, /profanityFilter="false"/);
   assert.match(x, /applicationReconnect="true"/);
-  assert.match(x, /interruptible="speech"/);
+  assert.match(x, /interruptible="any"/);                       // a key press stops her too
+  assert.match(x, /reportInputDuringAgentSpeech="any"/);        // or distress during the song would never reach us
+  assert.match(x, /partialPrompts="true"/);
+  assert.match(x, /ignoreBackchannel="false"/);                 // "okay" must stop the noise
+  assert.match(x, /events="speaker-events tokens-played"/);
 });

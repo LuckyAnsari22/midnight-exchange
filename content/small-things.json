@@ -1,0 +1,4 @@
+[
+  { "id": "assignment", "source": "MY_WORDS", "text": "submit an assignment", "listenFor": ["assignment", "submit", "homework"] },
+  { "id": "ramen", "source": "MY_WORDS", "text": "eat ramen", "listenFor": ["ramen", "noodle"] }
+]
