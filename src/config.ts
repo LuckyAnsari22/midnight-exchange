@@ -1,3 +1,5 @@
+import { missingBrowserKeys } from "./call/browser.ts";
+
 const num = (v: string | undefined, d: number) => (v && !Number.isNaN(Number(v)) ? Number(v) : d);
 
 const DEV_SALT = "dev-salt";
@@ -29,6 +31,8 @@ export function productionProblems(env: NodeJS.ProcessEnv, safetyGaps: string[],
     problems.push("CALLER_HASH_SALT is missing or still the example, so caller numbers could be worked out from their hashes.");
   if (env.SIM_SPEED) problems.push("SIM_SPEED is set. It is only for simulated calls.");
   if (safetyGaps.length) problems.push(`docs/SAFETY.md has no verified text for ${safetyGaps.join(", ")}, so a caller in distress would hear a placeholder.`);
+  const half = missingBrowserKeys(env);
+  if (half.length) problems.push(`Browser calls are half set up. Missing: ${half.join(", ")}.`);
   problems.push(...audio.map((a) => `Audio: ${a}`));
   return problems;
 }

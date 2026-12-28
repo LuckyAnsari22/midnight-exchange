@@ -51,6 +51,8 @@ export class Store {
     mkdirSync(dirname(this.file), { recursive: true });
     writeFileSync(this.file, JSON.stringify(this.db, null, 2));
   }
+  /** The id a number or browser would have, without starting a record for it. */
+  idOf(phone: string) { return hashCaller(phone); }
   caller(phone: string): Caller {
     const id = hashCaller(phone);
     return (this.db.callers[id] ??= newCaller(id));
