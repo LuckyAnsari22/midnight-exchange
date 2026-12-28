@@ -33,7 +33,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/stop.ts` | Stops the server without cutting anyone off | |
 | `src/metrics.ts` | Reply times against Twilio's 1.2 s target, and how calls ended. Shown at `/metrics` | Real numbers from live calls |
 
-Not written yet: the finished screen (`web/board/` has only the rough room in three palettes), the real recordings, and `Dockerfile`.
+Not written yet: the finished screen (`web/board/` has only the rough room in three palettes) and the real recordings. For running it online, see [HOSTING.md](HOSTING.md).
 
 ## How a call behaves
 

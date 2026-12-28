@@ -1,0 +1,9 @@
+# Nothing goes in unless it is listed here, so .env, data/ and private/ can't leak into an image.
+*
+!package.json
+!package-lock.json
+!src
+!web
+!content
+!docs/SAFETY.md
+!assets/audio/built
