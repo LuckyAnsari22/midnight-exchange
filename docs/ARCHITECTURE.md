@@ -19,12 +19,13 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/call/clips.ts` | Finds the clips and reads their lengths. Serves them on `/audio/`. See [AUDIO.md](AUDIO.md) | Real recordings |
 | `src/live/hub.ts` | Sends screen events to browsers on `/live` | |
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
+| `src/game/tape.ts` | Turns how a caller played into their own arrangement of the song. Pure | Check its time steps on real calls |
 | `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
 | `src/safety/distress.ts` | Spots distress twice: word matching, then Claude's judgement. Unreviewed | Prompt 7 |
 | `src/content.ts`, `content/` | Fixed lines, small things and the gaps in them | Replace every `TODO_LUCKY` |
 | `src/character/prompt.ts` | What Claude is told for one line: beat goal, approved lines, length limit | |
 | `src/character/llm.ts`, `claude.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
-| `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape id, song progress, daily usage | |
+| `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape ids, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
 | `src/metrics.ts` | Time to first word | |
 

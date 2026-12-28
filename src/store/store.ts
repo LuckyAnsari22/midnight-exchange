@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { config } from "../config.ts";
 import type { Beat, Piece } from "../game/events.ts";
+import { isTape } from "../game/tape.ts";
 
 /** Everything we keep about a caller. Never add what they say (CLAUDE.md rule 3). */
 export interface Caller {
@@ -11,7 +12,7 @@ export interface Caller {
   lastCallDate: string | null; // YYYY-MM-DD
   smallThing: string | null;   // id of the last small thing she asked them to hold
   songProgress: Piece[];       // pieces won in the last call
-  tapeId: string | null;       // random id for their copy of the song, once it is whole
+  tapes: string[];             // their arrangements of the song, oldest first. See game/tape.ts
 }
 
 export interface DayUsage { minutes: number; perCaller: Record<string, number> }
@@ -19,9 +20,11 @@ export interface Db { callers: Record<string, Caller>; usage: Record<string, Day
 
 export const day = (d = new Date()) => d.toISOString().slice(0, 10);
 
+/** How many tapes her shelf holds. The oldest makes room. */
+export const SHELF = 12;
 const PIECES: Piece[] = ["drums", "bass", "melody"];
 const idOrNull = (v: unknown) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) ? v : null);
-const newCaller = (id: string): Caller => ({ id, callCount: 0, lastCallDate: null, smallThing: null, songProgress: [], tapeId: null });
+const newCaller = (id: string): Caller => ({ id, callCount: 0, lastCallDate: null, smallThing: null, songProgress: [], tapes: [] });
 
 const hashCaller = (phone: string) =>
   createHash("sha256").update(config.hashSalt + phone).digest("hex").slice(0, 16);
@@ -32,7 +35,7 @@ export function cleanDb(raw: any): Db {
   for (const [id, c] of Object.entries<any>(raw?.callers ?? {}))
     callers[id] = {
       id, callCount: Number(c.callCount) || 0, lastCallDate: c.lastCallDate ?? c.lastCallAt?.slice(0, 10) ?? null,
-      smallThing: idOrNull(c.smallThing), tapeId: idOrNull(c.tapeId),
+      smallThing: idOrNull(c.smallThing), tapes: (Array.isArray(c.tapes) ? c.tapes : []).filter(isTape).slice(-SHELF),
       songProgress: PIECES.filter((p) => Array.isArray(c.songProgress) && c.songProgress.includes(p)),
     };
   return { callers, usage: raw?.usage ?? raw?.world?.usage ?? {} };
@@ -53,10 +56,10 @@ export class Store {
     return (this.db.callers[id] ??= newCaller(id));
   }
   /** Save how far a finished call got: ids and pieces only. */
-  saveProgress(c: Caller, game: { beat: Beat; stage: string; smallThing: string; pieces: Piece[] }) {
+  saveProgress(c: Caller, game: { beat: Beat; stage: string; smallThing: string; pieces: Piece[]; tape: string }) {
     if (game.stage === "small_thing" || !["noise", "reached"].includes(game.beat)) c.smallThing = game.smallThing;
     if (game.pieces.length) c.songProgress = game.pieces;
-    if (game.pieces.length === PIECES.length) c.tapeId = randomUUID();
+    if (isTape(game.tape)) c.tapes = [...c.tapes, game.tape].slice(-SHELF);
     this.save();
   }
   usage(now = new Date()): DayUsage {

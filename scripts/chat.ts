@@ -33,7 +33,7 @@ const ticker = setInterval(() => director.tick(), 200);
 const finish = () => {
   clearInterval(ticker); rl.close();
   store.saveProgress(caller, director.state);
-  line(`\n[call over: ${caller.songProgress.join(", ") || "no pieces"}]`);
+  line(`\n[call over: ${caller.songProgress.join(", ") || "no pieces"}${director.state.pieces.length === 3 ? `. Your tape: ${director.state.tape}` : ""}]`);
   process.exit(0);
 };
 
