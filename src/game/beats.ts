@@ -1,5 +1,6 @@
 /** The rules of the call. Pure: no network, no clock, no AI. See docs/CALL_SCRIPT.md. */
 import { SCREEN_VERSION, type Beat, type Clip, type Effect, type GameEvent, type Line, type Piece, type ScreenBody } from "./events.ts";
+import { mark, type Part, type Touch } from "./tape.ts";
 
 const NOISE_SILENCE = 9;    // seconds of silence that end the noise
 export const QUIET = 8;            // seconds of silence before she does something
@@ -31,20 +32,22 @@ export interface State {
   smallThing: string;
   lastSmallThing: string | null;
   pieces: Piece[];
+  tape: string;                      // the caller's arrangement so far, one mark a part. See tape.ts
+  beganAt: number;                   // when this beat began
   code: string;
   seq: number;
 }
 
 export const initialState = (): State => ({
   started: false, over: false, beat: "noise", stage: "", detoured: false, nudged: false, held: "",
-  paused: false, pausedAt: 0, pausedFor: 0, smallThing: "", lastSmallThing: null, pieces: [], code: "", seq: 0,
+  paused: false, pausedAt: 0, pausedFor: 0, smallThing: "", lastSmallThing: null, pieces: [], tape: "", beganAt: 0, code: "", seq: 0,
 });
 
 export function step(state: State, event: GameEvent): { state: State; effects: Effect[] } {
   const s: State = { ...state, pieces: [...state.pieces] };
   const effects: Effect[] = [];
 
-  const now = event.at - s.pausedFor;
+  let now = event.at - s.pausedFor;
 
   const say = (line: Line, extra: { smallThing?: string; length?: "short" | "brief" } = {}) => {
     const rushed = now >= DUE[s.beat] && !UNHURRIED.includes(line);
@@ -55,10 +58,12 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   const screen = (body: ScreenBody) => { effects.push({ type: "screen", event: { v: SCREEN_VERSION, call: s.code, seq: s.seq++, ...body } }); };
   const done = () => ({ state: s, effects });
 
-  const enter = (beat: Beat, stage: State["stage"] = "") => { s.beat = beat; s.stage = stage; s.detoured = false; s.nudged = false; };
+  const enter = (beat: Beat, stage: State["stage"] = "") => { s.beat = beat; s.stage = stage; s.detoured = false; s.nudged = false; s.beganAt = now; };
+  /** One more mark on the tape: how this part came back, and how long it took. */
+  const leave = (part: Part, touch: Touch) => { s.tape += mark(part, touch, now - s.beganAt); };
 
   // ---- moves ----
-  const reach = () => { enter("reached", "hearing"); voice("calm"); screen({ type: "reached" }); screen({ type: "lamps", lit: 1 }); };
+  const reach = (touch: Touch = "spoke") => { leave("opening", touch); enter("reached", "hearing"); voice("calm"); screen({ type: "reached" }); screen({ type: "lamps", lit: 1 }); };
   const open = () => { s.stage = "opening"; say("opening"); };
   const askSmallThing = () => {
     s.stage = "small_thing";
@@ -66,23 +71,23 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
     say("small_thing", { smallThing: s.smallThing });
   };
   const admit = () => { s.stage = "admitted"; voice("calm"); screen({ type: "lamps", lit: 1 }); say("admit"); };
-  const earn = (piece: Piece) => { s.pieces.push(piece); if (piece !== "melody") play(piece, true, false); screen({ type: "piece", piece }); };
+  const earn = (piece: Piece, touch: Touch) => { s.pieces.push(piece); leave(piece, s.detoured ? "asked" : touch); if (piece !== "melody") play(piece, true, false); screen({ type: "piece", piece }); };
   // Preemptible so that a distress line can stop the song. Nothing else speaks over it.
   const playSong = () => play("song", false, true);
-  const startSong = () => { enter("song"); screen({ type: "song" }); playSong(); };
+  const startSong = () => { enter("song"); screen({ type: "song" }); screen({ type: "tape", tape: s.tape }); playSong(); };
 
   /** She answers or carries on alone, then the story moves. Both paths lead to the same place. */
-  const moveOn = (how: "react" | "carry") => {
+  const moveOn = (how: "react" | "carry", touch: Touch) => {
     say(how);
     if (s.stage === "opening") return askSmallThing();
     switch (s.beat) {
       case "reached": enter("heard"); say("question"); return;
       case "heard":
-        earn("drums");
+        earn("drums", touch);
         enter("drift", "drifting"); voice("racing"); screen({ type: "drift" }); screen({ type: "lamps", lit: DRIFT_LAMPS }); say("drift");
         return;
-      case "drift": earn("bass"); enter("opinion"); say("question"); return;
-      case "opinion": earn("melody"); startSong(); return;
+      case "drift": earn("bass", touch); enter("opinion"); say("question"); return;
+      case "opinion": earn("melody", touch); startSong(); return;
     }
   };
   const recall = (remembered: boolean) => {
@@ -93,13 +98,13 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   const endCall = () => { s.over = true; effects.push({ type: "end_call" }); };
 
   /** Any reply, of any kind. There are no wrong ones. */
-  const reply = (remembered = false) => {
-    if (s.beat === "noise") { reach(); open(); }
+  const reply = (remembered = false, touch: Touch = "spoke") => {
+    if (s.beat === "noise") { reach(touch); open(); }
     else if (s.stage === "hearing") open();
     else if (s.stage === "drifting") admit();
     else if (s.beat === "remember") recall(remembered);
     else if (s.beat === "goodbye") endCall();
-    else if (s.beat !== "song") moveOn("react");
+    else if (s.beat !== "song") moveOn("react", touch);
   };
 
   // ---- events ----
@@ -133,7 +138,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
 
   if (s.paused) {
     if (event.type === "caller_spoke" && event.wantsGame) {
-      s.paused = false; s.nudged = false; s.pausedFor += event.at - s.pausedAt;
+      s.paused = false; s.nudged = false; s.pausedFor += event.at - s.pausedAt; now = event.at - s.pausedFor;
       if (s.beat === "noise") { reach(); open(); }
       else if (s.stage === "hearing") open();
       else if (s.stage === "drifting") admit();
@@ -178,7 +183,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   }
 
   if (event.type === "silence" && s.beat === "noise") {
-    if (event.quietFor >= NOISE_SILENCE) { reach(); say("still_there"); askSmallThing(); }
+    if (event.quietFor >= NOISE_SILENCE) { reach("waited"); say("still_there"); askSmallThing(); }
     return done();
   }
 
@@ -186,14 +191,14 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
   if (now >= (SKIP_TO_SONG[s.beat] ?? Infinity)) {
     if (s.stage === "drifting") admit(); else say("carry");
     for (const piece of ["drums", "bass", "melody"] as const)
-      if (!s.pieces.includes(piece)) { s.pieces.push(piece); screen({ type: "piece", piece }); }
+      if (!s.pieces.includes(piece)) { s.pieces.push(piece); leave(piece, "waited"); screen({ type: "piece", piece }); }
     startSong();
     return done();
   }
 
   switch (event.type) {
     case "caller_spoke": reply(event.remembered); break;
-    case "key_pressed": reply(); break;
+    case "key_pressed": reply(false, "key"); break;
     case "caller_asked_question": {
       const waiting = s.beat === "noise" || s.stage === "hearing" || s.stage === "drifting";
       if (waiting || s.detoured || now >= DUE[s.beat] + DETOUR_CUTOFF) { reply(); break; }
@@ -208,7 +213,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
       else if (s.stage === "drifting") { s.nudged = true; admit(); }                // 2. here, the admission is the gentle line
       else if (!s.nudged) { s.nudged = true; say("nudge"); }                        // 2. one gentle line
       else if (s.beat === "remember") recall(false);                                // 3. she carries on herself
-      else moveOn("carry");
+      else moveOn("carry", "waited");
       break;
   }
   return done();
