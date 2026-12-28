@@ -27,8 +27,8 @@ const ICONS = {
   plug: "01010 01010 11111 01110 00100", message: "11111 10001 11111 00100 01000", key: "01100 10010 01100 00100 00110",
 };
 
-/** `mood`: "noise" (cold, every lamp lit) or "song" (warm, one lamp lit). */
-export function drawRoom(mood) {
+/** `mood`: "noise" (cold) or "song" (warm). `lit`: how many of the 40 lamps are on. `pieces`: which sound bars are filled. */
+export function drawRoom(mood, { lit: lamps40 = mood === "song" ? 1 : 40, pieces = mood === "song" ? ["drums", "bass", "melody"] : [] } = {}) {
   const song = mood === "song";
   const img = new Uint8Array(W * H), mat = new Array(W * H).fill(null), lift = new Int8Array(W * H);
   const at = (x, y) => y * W + x;
@@ -106,7 +106,7 @@ export function drawRoom(mood) {
   rect(b.x - 4, b.y - 4, bw + 7, bh + 7, "wood", 1); rect(b.x - 2, b.y - 2, bw + 3, bh + 3, INK);
   const names = Object.keys(ICONS), one = 19;
   for (let n = 0; n < 40; n++) {
-    const x = b.x + (n % b.cols) * b.cell, y = b.y + Math.floor(n / b.cols) * b.cell, lit = !song || n === one;
+    const x = b.x + (n % b.cols) * b.cell, y = b.y + Math.floor(n / b.cols) * b.cell, lit = lamps40 > 0 && (n - one + 40) % 40 < lamps40;
     rect(x, y, 8, 8, lit ? LAMP : NIGHT);
     for (const [cx, cy] of [[0, 0], [1, 0], [0, 1]]) for (const [px, py] of [[cx, cy], [7 - cx, cy], [cx, 7 - cy], [7 - cx, 7 - cy]]) put(x + px, y + py, INK); // round glass
     if (!lit) { put(x + 2, y + 2, DUSK); put(x + 3, y + 1, DUSK); continue; }
@@ -126,10 +126,10 @@ export function drawRoom(mood) {
   for (let k = 0; k < 3; k++) {
     const x = 220 + k * 12;
     rect(x, 60, 10, 50, INK);
-    const level = [7, 9, 6][k];
-    for (let s = 0; s < 10; s++) rect(x + 2, 96 - s * 4, 6, 3, song && s < level ? (s > 5 ? HONEY : AMBER) : NIGHT);
+    const level = [7, 9, 6][k], filled = pieces.includes(["drums", "bass", "melody"][k]);
+    for (let s = 0; s < 10; s++) rect(x + 2, 96 - s * 4, 6, 3, filled && s < level ? (s > 5 ? HONEY : AMBER) : NIGHT);
     const mark = ["01110 11111 10001 01110", "00001 00010 11100 11100", "00110 00101 00100 01100"][k];
-    mark.split(" ").forEach((row, j) => [...row].forEach((on, i) => { if (on === "1") put(x + 2 + i, 103 + j, song ? HONEY : MOON); }));
+    mark.split(" ").forEach((row, j) => [...row].forEach((on, i) => { if (on === "1") put(x + 2 + i, 103 + j, filled ? HONEY : MOON); }));
   }
 
   // ---- the bag that might not have everything in it ----
@@ -170,7 +170,7 @@ export function drawRoom(mood) {
     if (!m) continue;
     let level = song
       ? 1.35 + 2.1 * Math.max(0, 1 - far(x, y, 222, 62, 252, 124) / 120) + 0.5 * Math.max(0, 1 - far(x, y, 84, 64, 126, 110) / 50)
-      : 0.55 + 2.9 * Math.max(0, 1 - lamps(x, y) / 105);
+      : 0.55 + (2 + (0.9 * lamps40) / 40) * Math.max(0, 1 - lamps(x, y) / 105);
     if (m === "floor") level += 0.4;
     const soft = m === "wall" || m === "floor";
     // Flat steps, with dither only in the narrow band where one becomes the next.

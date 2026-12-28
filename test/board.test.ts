@@ -31,6 +31,15 @@ test("40 lamps are lit in the noise, and one in the song", async () => {
   assert.deepEqual([lit("noise"), lit("song")], [40, 1]);
 });
 
+test("the lamps and sound bars follow the call", async () => {
+  const { drawRoom, BOARD: b, W } = await load("room.js");
+  const lamps = (scene: Uint8Array) => Array.from({ length: 40 }, (_, k) => scene[(b.y + Math.floor(k / b.cols) * b.cell) * W + b.x + (k % b.cols) * b.cell + 2] === 5).filter(Boolean).length;
+  for (const lit of [0, 1, 8, 40]) assert.equal(lamps(drawRoom("noise", { lit })), lit);
+  const bar = (scene: Uint8Array, k: number) => scene[96 * W + 222 + k * 12] === 10; // the lowest step of a bar
+  const scene = drawRoom("noise", { lit: 1, pieces: ["drums", "melody"] });
+  assert.deepEqual([0, 1, 2].map((k) => bar(scene, k)), [true, false, true]);
+});
+
 test("the server shows the screen, and only its own files", async () => {
   const server = await startServer();
   try {
