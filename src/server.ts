@@ -11,7 +11,7 @@ import { handleCall } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
 import { watch } from "./live/hub.ts";
 import { LINES, SAFETY_LINES } from "./content.ts";
-import { ttftSummary } from "./metrics.ts";
+import { endingSummary, recordEnding, replySummary, TARGET_MS, ttftSummary } from "./metrics.ts";
 
 const problems = productionProblems(process.env, SAFETY_LINES.filter((key) => !LINES[key].text), audioProblems(config.audioDir, true));
 if (problems.length) {
@@ -42,7 +42,7 @@ const xml = (res: ServerResponse, body: string) => { res.setHeader("content-type
 const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
   if (path === "/health") { res.end("ok"); return; }
-  if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ ttft_ms: ttftSummary() })); return; }
+  if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ target_ms: TARGET_MS, reply_ms: replySummary(), claude_first_word_ms: ttftSummary(), endings: endingSummary() })); return; }
 
   if (path === "/live") { watch(res); return; }
   if (path === "/board") { res.statusCode = 301; res.setHeader("location", "/board/"); res.end(); return; }
@@ -77,6 +77,7 @@ const http = createServer(async (req, res) => {
   if (path === "/ended" && req.method === "POST") {
     const params = await readForm(req);
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
+    recordEnding(params.SessionStatus, params.ErrorCode);
     const failed = params.SessionStatus === "failed";
     if (failed) console.error("call failed:", /^\d{1,6}$/.test(params.ErrorCode ?? "") ? params.ErrorCode : "no code"); // never Twilio's text
     xml(res, failed ? sayAndHangup(FAILED_LINE) : hangup());
