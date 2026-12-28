@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { config } from "../config.ts";
 import type { Beat, Piece } from "../game/events.ts";
@@ -41,16 +41,50 @@ export function cleanDb(raw: any): Db {
   return { callers, usage: raw?.usage ?? raw?.world?.usage ?? {} };
 }
 
+/** A saved file, or null if it is missing or damaged. */
+function readDb(file: string): Db | null {
+  try {
+    const raw = JSON.parse(readFileSync(file, "utf8"));
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? cleanDb(raw) : null;
+  } catch { return null; }
+}
+
 export class Store {
   db: Db = { callers: {}, usage: {} };
   constructor(private file: string | null = config.dataFile) {
-    if (file && existsSync(file)) { this.db = cleanDb(JSON.parse(readFileSync(file, "utf8"))); this.save(); }
+    if (file) this.load(file);
   }
+  /** A file we can't read is put aside, never deleted, and the copy from the last good start is used. */
+  private load(file: string) {
+    const good = `${file}.good`;
+    let db = readDb(file);
+    if (!db && existsSync(file)) {
+      console.error("saved data could not be read. Using the last good copy.");
+      try { renameSync(file, `${file}.broken-${Date.now()}`); } catch { /* the next save replaces it */ }
+      db = readDb(good);
+    }
+    this.db = db ?? this.db;
+    this.save();
+    if (this.saved) try { copyFileSync(file, good); } catch { /* only the spare copy is missing */ }
+  }
+  private saved = true;
+  /** Write a new file, then swap it in, so a crash leaves the old file or the new one and never half of one. A failure never ends a call. */
   save() {
     if (!this.file) return;
-    mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.db, null, 2));
+    const next = `${this.file}.tmp`;
+    try {
+      mkdirSync(dirname(this.file), { recursive: true });
+      const fd = openSync(next, "w");
+      try { writeFileSync(fd, JSON.stringify(this.db, null, 2)); fsyncSync(fd); } finally { closeSync(fd); }
+      renameSync(next, this.file);
+      this.saved = true;
+    } catch (e) {
+      if (this.saved) console.error("saving failed:", (e as NodeJS.ErrnoException).code ?? "unknown");
+      this.saved = false;
+    }
   }
+  /** Whether saving works. If the last save failed, it tries again now. */
+  canSave() { if (!this.saved) this.save(); return this.saved; }
   /** The id a number or browser would have, without starting a record for it. */
   idOf(phone: string) { return hashCaller(phone); }
   caller(phone: string): Caller {
