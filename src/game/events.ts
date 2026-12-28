@@ -45,7 +45,9 @@ export const SCREEN_VERSION = 1;
 export type ScreenBody =
   | { type: "ring" | "reached" | "drift" | "song" | "remember" | "goodbye" }
   | { type: "lamps"; lit: number }
-  | { type: "piece"; piece: Piece };
+  | { type: "piece"; piece: Piece }
+  /** The caller's own arrangement. It says nothing about who they are. */
+  | { type: "tape"; tape: string };
 export type ScreenEvent = { v: typeof SCREEN_VERSION; call: string; seq: number } & ScreenBody;
 
 export type Effect =

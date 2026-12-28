@@ -29,6 +29,7 @@ No caller words, ever. Also never their name, number, hashed number, Twilio id, 
 | `drift` | | Her mind wanders | She looks away |
 | `piece` | `piece`: `drums`, `bass` or `melody` | A piece is won | That sound bar fills |
 | `song` | | The whole tune starts | All three bars play |
+| `tape` | `tape`: four characters, `0` to `9` or `a` to `f` | Straight after `song` | This caller's own arrangement. Read it at `/tape/<id>` |
 | `remember` | | She asks about the small thing | She waits |
 | `goodbye` | | The farewell, or the caller hung up | Resting screen |
 
@@ -36,7 +37,7 @@ No caller words, ever. Also never their name, number, hashed number, Twilio id, 
 
 A full call sends:
 
-`ring`, `lamps` 40, `reached`, `lamps` 1, `piece` drums, `drift`, `lamps` 8, `lamps` 1, `piece` bass, `piece` melody, `song`, `remember`, `goodbye`
+`ring`, `lamps` 40, `reached`, `lamps` 1, `piece` drums, `drift`, `lamps` 8, `lamps` 1, `piece` bass, `piece` melody, `song`, `tape`, `remember`, `goodbye`
 
 - A caller can hang up at any point, so `goodbye` can follow anything.
 - When a call runs very late, the missing pieces arrive together just before `song`.

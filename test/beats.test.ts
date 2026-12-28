@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initialState, step, QUIET, SKIP_TO_SONG, type State } from "../src/game/beats.ts";
 import type { Beat, Effect, GameEvent } from "../src/game/events.ts";
+import { isTape, mark } from "../src/game/tape.ts";
 
 type NoTime<T> = T extends unknown ? Omit<T, "at"> : never;
 type Ev = NoTime<GameEvent> & { at?: number };
@@ -199,7 +200,7 @@ test("20,000 random events never break the rules", () => {
   let seed = 7; const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
   const pool: Ev[] = [SPOKE, { ...SPOKE, remembered: true }, { ...SPOKE, wantsGame: true }, ASKED, { ...ASKED, aboutAi: true }, { type: "caller_interrupted" },
     { type: "key_pressed" }, quiet(3), quiet(), quiet(), SONG_DONE, SONG_DONE, { type: "clip_finished", clip: "murmurs" }, { type: "distress" }];
-  const allowed: Record<string, string[]> = { lamps: ["lit"], piece: ["piece"] };
+  const allowed: Record<string, string[]> = { lamps: ["lit"], piece: ["piece"], tape: ["tape"] };
   for (let game = 0; game < 500; game++) {
     const events: Ev[] = [START]; let at = 0;
     for (let i = 0; i < 40; i++) events.push({ ...pool[rnd(pool.length)], at: (at += rnd(8)) });
@@ -214,4 +215,37 @@ test("20,000 random events never break the rules", () => {
     });
     if (all.some((e) => e.type === "end_call")) assert.ok(clips(all).includes("song"));
   }
+});
+
+test("the tape says how each part came back, and the screen gets it with the song", () => {
+  const spoke = play(TO.song);
+  assert.equal(spoke.state.tape, mark("opening", "spoke", 0) + mark("drums", "spoke", 0) + mark("bass", "spoke", 0) + mark("melody", "spoke", 0));
+  const sent = screens(spoke.effects);
+  assert.deepEqual(sent.slice(-2).map((e) => e.type), ["song", "tape"]);
+  assert.equal((sent.at(-1) as { tape: string }).tape, spoke.state.tape);
+  assert.equal(play([START, quiet(9)]).state.tape, mark("opening", "waited", 0));
+  assert.equal(play([START, { type: "key_pressed" }]).state.tape, mark("opening", "key", 0));
+  assert.equal(play([...TO.heard, ASKED, SPOKE]).state.tape[1], mark("drums", "asked", 0));
+  assert.equal(play([...TO.heard, quiet(), quiet()]).state.tape[1], mark("drums", "waited", 0));
+});
+
+test("taking longer changes the tape, but time spent on a serious moment does not", () => {
+  const quick = play([...TO.heard, { ...SPOKE, at: 5 }]).state.tape, slow = play([...TO.heard, { ...SPOKE, at: 40 }]).state.tape;
+  assert.notEqual(quick, slow);
+  const paused = play([...TO.heard, { type: "distress", at: 2 }, { ...SPOKE, wantsGame: true, at: 62 }, { ...SPOKE, at: 65 }]).state.tape;
+  assert.equal(paused, quick);
+});
+
+test("every way to the song gives a whole tape", () => {
+  const late = play([...TO.heard, { ...SPOKE, at: 130 }]);
+  assert.equal(late.state.beat, "song");
+  assert.ok(isTape(late.state.tape), late.state.tape);
+  for (const beat of ["reached", "drift", "opinion"] as Beat[]) assert.ok(isTape(play([...TO[beat], { ...SPOKE, at: 170 }]).state.tape), beat);
+  for (const beat of ["song", "remember", "goodbye"] as Beat[]) assert.ok(isTape(play([...TO[beat], ASKED, SPOKE]).state.tape), beat);
+});
+
+test("a serious moment during the noise does not count as waiting", () => {
+  const back = play([START, { type: "distress", at: 1 }, { ...SPOKE, wantsGame: true, at: 100 }]).state;
+  assert.equal(back.tape, mark("opening", "spoke", 1));
+  assert.equal(back.beganAt, 1);
 });
