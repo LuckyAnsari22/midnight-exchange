@@ -23,7 +23,7 @@ const PIECES: Piece[] = ["drums", "bass", "melody"];
 const idOrNull = (v: unknown) => (typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) ? v : null);
 const newCaller = (id: string): Caller => ({ id, callCount: 0, lastCallDate: null, smallThing: null, songProgress: [], tapeId: null });
 
-export const hashCaller = (phone: string) =>
+const hashCaller = (phone: string) =>
   createHash("sha256").update(config.hashSalt + phone).digest("hex").slice(0, 16);
 
 /** Read a saved file, keeping only the fields above. Files from Midnight Exchange also held callers' words. */

@@ -6,7 +6,7 @@ import { config } from "../config.ts";
 import type { Clip } from "../game/events.ts";
 
 /** Which file each clip is. The melody has none: winning it starts the whole song. */
-export const FILE_OF: Record<Clip, string> = { murmurs: "noise", drums: "piece-1", bass: "piece-2", song: "song" };
+const FILE_OF: Record<Clip, string> = { murmurs: "noise", drums: "piece-1", bass: "piece-2", song: "song" };
 /** Everything the build makes. The click is for the screen: a lamp going quiet. */
 export const FILES = [...Object.values(FILE_OF), "click"];
 const path = (name: string) => join(config.audioDir, `${name}.wav`);

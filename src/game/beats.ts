@@ -1,7 +1,7 @@
 /** The rules of the call. Pure: no network, no clock, no AI. See docs/CALL_SCRIPT.md. */
 import { SCREEN_VERSION, type Beat, type Clip, type Effect, type GameEvent, type Line, type Piece, type ScreenBody } from "./events.ts";
 
-export const NOISE_SILENCE = 9;    // seconds of silence that end the noise
+const NOISE_SILENCE = 9;    // seconds of silence that end the noise
 export const QUIET = 8;            // seconds of silence before she does something
 const SETTLE = 2;                  // a short pause: they stopped talking, or the goodbye has landed
 const LAMPS = 40, DRIFT_LAMPS = 8;
