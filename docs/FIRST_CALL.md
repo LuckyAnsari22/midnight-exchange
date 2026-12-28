@@ -25,6 +25,12 @@ cloudflared tunnel --url http://localhost:8080
 
 Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and check that `https://<host>/health` says `ok`. Set the number's voice webhook to `https://<host>/twiml`, HTTP POST.
 
+## For calls from the web page
+
+- [ ] Create a TwiML app with the voice address `https://<host>/twiml`, HTTP POST.
+- [ ] Create a Standard API key. Restricted keys can't make tokens.
+- [ ] Fill in the four browser settings in `.env`.
+
 ## Questions only a real call can answer
 
 | Test | Pass | Result |

@@ -6,6 +6,7 @@ import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
 import { admit, BUSY_LINE, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
 import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
+import { accessToken, browserKeys, identityOf, visitor } from "./call/browser.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { callsInProgress, handleCall } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
@@ -27,6 +28,7 @@ const PAGES: Record<string, string> = { "/board/": "board/index.html" };
 for (const file of ["board/board.js", "board/stage.js", "board/room.js", "board/palettes.js", "player/player.js", "player/cassette.js", "player/sound.js"]) PAGES[`/${file}`] = file;
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
+const browser = browserKeys(process.env);
 
 const readForm = (req: IncomingMessage) =>
   new Promise<Record<string, string>>((res) => {
@@ -72,6 +74,16 @@ const http = createServer(async (req, res) => {
     const caller = store.caller(params.From ?? "unknown");
     const verdict = admit(store, caller.id, callsInProgress());
     xml(res, verdict.ok ? relayTwiml() : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
+    return;
+  }
+  if (path === "/call-token" && req.method === "POST") {
+    const reply = (status: number, body: object) => { res.statusCode = status; res.setHeader("content-type", "application/json"); res.setHeader("cache-control", "no-store"); res.end(JSON.stringify(body)); };
+    if (!browser) { reply(503, { reason: "not_set_up" }); return; }
+    const { id: who, cookie } = visitor(req.headers.cookie), identity = identityOf(who);
+    res.setHeader("set-cookie", cookie);
+    // The same checks run again on /twiml. Asking here lets the page say so before it rings.
+    const verdict = admit(store, store.idOf(`client:${identity}`), callsInProgress());
+    if (verdict.ok) reply(200, { token: accessToken(browser, identity) }); else reply(429, { reason: verdict.reason });
     return;
   }
   if (path === "/ended" && req.method === "POST") {

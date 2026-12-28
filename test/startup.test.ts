@@ -31,6 +31,7 @@ test("production refuses to start until docs/SAFETY.md has the verified words", 
   const good = { NODE_ENV: "production", TWILIO_AUTH_TOKEN: "t", CALLER_HASH_SALT: "s" };
   assert.deepEqual(productionProblems(good, [], []), []);
   assert.match(productionProblems(good, ["support"], []).join(), /SAFETY\.md.*support/);
+  assert.match(productionProblems({ ...good, TWILIO_API_KEY: "SK" }, [], []).join(), /TWILIO_APP_SID/);
   assert.equal(productionProblems({ ...good, SIM_SPEED: "20" }, [], []).length, 1);
   const gaps = SAFETY_LINES.some((key) => !LINES[key].text);
   assert.equal((await start({})).started, !gaps);
