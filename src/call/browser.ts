@@ -45,3 +45,7 @@ export function visitor(cookies: string | undefined): { id: string; cookie: stri
 }
 /** Twilio allows only letters, digits and underscores here. */
 export const identityOf = (id: string) => `visitor_${id}`;
+
+/** A page names its call with random characters, so it can pick that call out of /live. Phones can't name theirs. */
+export const callCode = (from: unknown, code: unknown): string | null =>
+  typeof from === "string" && from.startsWith("client:") && typeof code === "string" && /^[0-9a-f]{16}$/.test(code) ? code : null;

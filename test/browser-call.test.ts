@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { get } from "node:http";
 import { accessToken, browserKeys, missingBrowserKeys, TOKEN_SECONDS, visitor } from "../src/call/browser.ts";
 import { dial, HOST, sign, startServer, type Running } from "./helpers/harness.ts";
 
@@ -63,4 +64,23 @@ test("a browser is one caller: it is known when it comes back, and has the same 
 
 test("only a POST gets a token", async () => {
   assert.equal((await fetch(`http://127.0.0.1:${server.port}/call-token`)).status, 404);
+});
+
+test("a browser can name its call, so its page follows that call on the live screen", async () => {
+  const open = await startServer({ ...ENV });
+  const seen: any[] = [], code = "0123456789abcdef";
+  const live = get(`http://127.0.0.1:${open.port}/live`, (res) => { res.setEncoding("utf8"); res.on("data", (d) => { for (const line of String(d).split("\n")) if (line.startsWith("data: ")) seen.push(JSON.parse(line.slice(6))); }); res.on("error", () => {}); });
+  live.on("error", () => {});
+  const twiml = async (params: Record<string, string>) => (await fetch(`http://127.0.0.1:${open.port}/twiml`, { method: "POST", headers: { "x-twilio-signature": sign(`https://${HOST}/twiml`, params) }, body: new URLSearchParams(params) })).text();
+  const start = async (n: number, from: string, sent: string) => { const c = await dial(open.port, { sessionId: `VX-named-${n}`, from, customParameters: { code: sent } }); await c.until("her first line", (m) => m.type === "text"); return c; };
+  try {
+    assert.match(await twiml({ From: "client:visitor_1", code }), new RegExp(`<Parameter name="code" value="${code}"/></ConversationRelay>`));
+    for (const params of [{ From: "client:visitor_1", code: `"/><Say>hi` }, { From: "+15550001", code }]) assert.doesNotMatch(await twiml(params as Record<string, string>), /<Parameter/);
+    const calls = [await start(1, "client:visitor_1", code), await start(2, "client:visitor_2", code), await start(3, "+15550001", "fedcba9876543210"), await start(4, "client:visitor_3", "their name")];
+    const codes = seen.filter((e) => e.type === "ring").map((e) => e.call);
+    assert.equal(codes[0], code);
+    assert.equal(new Set(codes).size, 4, "two calls shared a name");
+    assert.ok(!codes.includes("fedcba9876543210") && !codes.includes("their name"));
+    for (const c of calls) await c.hangUp();
+  } finally { live.destroy(); await open.stop(); }
 });

@@ -5,6 +5,7 @@ import type { Store } from "../store/store.ts";
 import { addMinutes, countCall } from "../store/limits.ts";
 import { respond } from "../character/llm.ts";
 import { recordReply, recordTtft } from "../metrics.ts";
+import { callCode } from "./browser.ts";
 import { createDirector } from "./director.ts";
 import { claudeSeesDistress } from "../safety/distress.ts";
 import { publish } from "../live/hub.ts";
@@ -21,7 +22,7 @@ const REPLAY_MS = 250;
 const calls = new Map<string, Call>();
 export const callsInProgress = () => calls.size;
 
-type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect" };
+type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect"; customParameters?: { code?: unknown } };
 type Call = ReturnType<typeof startCall>;
 
 /** Handle one ConversationRelay WebSocket. A call may use several if the connection drops. */
@@ -68,8 +69,12 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   // A reconnect we don't recognise means our server restarted mid-call. It is still not a new call.
   if (setup.connectionType !== "reconnect") countCall(store, caller);
 
+  // For the screen: never derived from the caller or Twilio. A browser may choose its own, unless a call has it already.
+  const asked = callCode(setup.from, setup.customParameters?.code);
+  const code: string = asked && ![...calls.values()].some((c) => c.code === asked) ? asked : randomUUID().slice(0, 8);
+
   const director = createDirector({
-    code: randomUUID().slice(0, 8), // for the screen: never derived from the caller or Twilio
+    code,
     lastSmallThing: caller.smallThing,
     tapes: caller.tapes.length,
     now: () => (Date.now() - startedAt) / 1000 * config.simSpeed,
@@ -102,6 +107,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   }
 
   const call = {
+    code,
     receive(m: unknown) {
       const e = readMessage(m);
       if (!e) return;

@@ -6,7 +6,7 @@ import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
 import { admit, BUSY_LINE, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
 import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
-import { accessToken, browserKeys, identityOf, visitor } from "./call/browser.ts";
+import { accessToken, browserKeys, callCode, identityOf, visitor } from "./call/browser.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
 import { callsInProgress, handleCall } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
@@ -73,7 +73,7 @@ const http = createServer(async (req, res) => {
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     const caller = store.caller(params.From ?? "unknown");
     const verdict = admit(store, caller.id, callsInProgress());
-    xml(res, verdict.ok ? relayTwiml() : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
+    xml(res, verdict.ok ? relayTwiml(callCode(params.From, params.code)) : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
     return;
   }
   if (path === "/call-token" && req.method === "POST") {
