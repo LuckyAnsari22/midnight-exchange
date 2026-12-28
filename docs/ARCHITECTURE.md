@@ -30,6 +30,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/character/llm.ts`, `claude.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
 | `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape ids, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
+| `src/stop.ts` | Stops the server without cutting anyone off | |
 | `src/metrics.ts` | Reply times against Twilio's 1.2 s target, and how calls ended. Shown at `/metrics` | Real numbers from live calls |
 
 Not written yet: the finished screen (`web/board/` has only the rough room in three palettes), the real recordings, and `Dockerfile`.
@@ -38,6 +39,8 @@ Not written yet: the finished screen (`web/board/` has only the rough room in th
 
 - **Signing:** `/relay` refuses a connection without a valid Twilio signature. Outside production, leaving `TWILIO_AUTH_TOKEN` empty turns the check off for local work, so never tunnel that to the internet.
 - **Production:** with `NODE_ENV=production`, the server exits unless `TWILIO_AUTH_TOKEN` is set, `CALLER_HASH_SALT` is changed, `docs/SAFETY.md` holds the three verified texts, and no clip is a placeholder.
+- **Saving:** a new file is written, then swapped in, so a crash never leaves half a file. A damaged file is put aside and the copy from the last good start is used. If saving fails, the call goes on and `/health` turns 503 until it works.
+- **Stopping:** new callers hear that the line is busy. Calls get `DRAIN_SECONDS` to finish. The rest are saved and closed with 1012, and Twilio reconnects them. The story then starts again, because a conversation is never written to disk.
 - **Interruptions:** the current reply is cut to what the caller heard. Earlier replies are never touched.
 - **Reconnects:** calls are held in memory by `sessionId`. After a drop we wait 15 seconds, and a `setup` with `connectionType` `reconnect` carries on the same call. Words written meanwhile are held. We first hear what Twilio replays from the gap, and if the caller spoke, the held words are dropped. If our server restarted, the conversation is lost but the call is still not counted twice.
 - **Privacy:** what a caller says is kept in memory until the call ends, and sent to Claude to write the reply. It is never saved or logged. Loading an old data file strips it.

@@ -11,6 +11,7 @@ export const config = {
   model: process.env.MODEL ?? "claude-sonnet-5-5",
   maxCallSeconds: num(process.env.MAX_CALL_SECONDS, 300),
   maxCallsPerCallerPerDay: num(process.env.MAX_CALLS_PER_CALLER_PER_DAY, 6),
+  drainSeconds: num(process.env.DRAIN_SECONDS, 8), // how long calls may finish when the host stops us. Docker allows 10 in all
   maxCallsAtOnce: num(process.env.MAX_CALLS_AT_ONCE, 5),
   globalDailyMinutes: num(process.env.GLOBAL_DAILY_MINUTES, 120),
   hashSalt: process.env.CALLER_HASH_SALT || DEV_SALT,
@@ -30,6 +31,8 @@ export function productionProblems(env: NodeJS.ProcessEnv, safetyGaps: string[],
   if (!env.TWILIO_AUTH_TOKEN) problems.push("TWILIO_AUTH_TOKEN is missing, so anyone could place calls on your account.");
   if (!env.CALLER_HASH_SALT || ["change-me", DEV_SALT].includes(env.CALLER_HASH_SALT))
     problems.push("CALLER_HASH_SALT is missing or still the example, so caller numbers could be worked out from their hashes.");
+  if (!env.ANTHROPIC_API_KEY) problems.push("ANTHROPIC_API_KEY is missing, so she could only say her fixed lines.");
+  if (!env.PUBLIC_HOST) problems.push("PUBLIC_HOST is missing, so Twilio would be sent to localhost.");
   if (env.SIM_SPEED) problems.push("SIM_SPEED is set. It is only for simulated calls.");
   if (safetyGaps.length) problems.push(`docs/SAFETY.md has no verified text for ${safetyGaps.join(", ")}, so a caller in distress would hear a placeholder.`);
   const half = missingBrowserKeys(env);

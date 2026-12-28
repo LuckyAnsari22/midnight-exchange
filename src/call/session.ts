@@ -21,6 +21,8 @@ const REPLAY_MS = 250;
 /** Calls in progress by Twilio sessionId, so a reconnect finds its call. In memory only. */
 const calls = new Map<string, Call>();
 export const callsInProgress = () => calls.size;
+/** Our server is stopping. Save every call, then close with 1012, which makes Twilio reconnect instead of hanging up. */
+export const handOverCalls = () => { for (const call of [...calls.values()]) call.handOver(); };
 
 type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect"; customParameters?: { code?: unknown } };
 type Call = ReturnType<typeof startCall>;
@@ -43,7 +45,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   let ws = socket;
   let waiting: string[] = [];            // messages held while the connection is down
   let holding = false;                   // just reconnected: hear the replay before speaking
-  let ended = false;
+  let ended = false, finished = false;
   let grace: NodeJS.Timeout | undefined;
   const startedAt = Date.now();
 
@@ -99,6 +101,8 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   const ticker = setInterval(() => { if (ws.readyState === WebSocket.OPEN && !holding) director.tick(); }, TICK_MS / config.simSpeed);
 
   function finish(at = Date.now()) {
+    if (finished) return;
+    finished = true;
     clearInterval(ticker); clearTimeout(grace);
     director.hangUp();
     if (setup.sessionId) calls.delete(setup.sessionId);
@@ -123,6 +127,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
         if (e.about === "clip") director.clipFailed();
       }
     },
+    handOver() { finish(); ws.close(1012); },
     /** Twilio reconnected after a drop: carry on with the same call. */
     resume(next: WebSocket) {
       clearTimeout(grace);
@@ -132,7 +137,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
       setTimeout(() => { holding = false; if (ws === next) waiting.splice(0).forEach(send); }, REPLAY_MS / config.simSpeed);
     },
     disconnected(from: WebSocket, code: number) {
-      if (from !== ws) return; // an old socket closing after we already resumed on a new one
+      if (from !== ws || finished) return; // an old socket closing after we already resumed on a new one
       if (code === 1000 || ended) return finish();
       heardAt = null; // a dropped line is not a slow reply
       const droppedAt = Date.now();

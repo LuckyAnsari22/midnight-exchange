@@ -8,8 +8,9 @@ import { admit, BUSY_LINE, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
 import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { accessToken, browserKeys, callCode, identityOf, visitor } from "./call/browser.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
-import { callsInProgress, handleCall } from "./call/session.ts";
+import { callsInProgress, handleCall, handOverCalls } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
+import { createStop } from "./stop.ts";
 import { watch } from "./live/hub.ts";
 import { LINES, SAFETY_LINES } from "./content.ts";
 import { endingSummary, recordEnding, replySummary, TARGET_MS, ttftSummary } from "./metrics.ts";
@@ -31,20 +32,34 @@ const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
 const browser = browserKeys(process.env);
 
+/** Twilio's forms are a few kilobytes. Anyone can post here, so stop reading long before memory matters. */
+const MAX_FORM = 64 * 1024;
 const readForm = (req: IncomingMessage) =>
-  new Promise<Record<string, string>>((res) => {
-    let b = ""; req.on("data", (d) => (b += d));
+  new Promise<Record<string, string> | null>((res) => {
+    let b = ""; req.on("data", (d) => { if (b.length > MAX_FORM) return; b += d; if (b.length > MAX_FORM) res(null); });
     req.on("end", () => res(Object.fromEntries(new URLSearchParams(b))));
+    req.on("error", () => res(null));
   });
+const tooBig = (res: ServerResponse) => { res.statusCode = 413; res.setHeader("connection", "close"); res.end(); };
 
 const signed = (req: IncomingMessage, params: Record<string, string>) =>
   validSignature(token, `https://${config.publicHost}${req.url}`, params, req.headers["x-twilio-signature"] as string | undefined);
 
 const xml = (res: ServerResponse, body: string) => { res.setHeader("content-type", "text/xml"); res.end(body); };
 
+const leaving = createStop({ inProgress: callsInProgress, handOver: handOverCalls, seconds: config.drainSeconds, exit: () => process.exit(0) });
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => { console.log("stopping"); void leaving.stop(); });
+/** While we are stopping, the line counts as full. */
+const busy = () => (leaving.stopping() ? Infinity : callsInProgress());
+
 const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
-  if (path === "/health") { res.end("ok"); return; }
+  if (path === "/health") {
+    const problems = [...(leaving.stopping() ? ["stopping"] : []), ...(store.canSave() ? [] : ["saved data can't be written"])];
+    res.statusCode = problems.length ? 503 : 200;
+    res.setHeader("content-type", "application/json"); res.setHeader("cache-control", "no-store");
+    res.end(JSON.stringify({ ok: !problems.length, calls: callsInProgress(), problems })); return;
+  }
   if (path === "/metrics") { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ target_ms: TARGET_MS, reply_ms: replySummary(), claude_first_word_ms: ttftSummary(), endings: endingSummary() })); return; }
 
   if (path === "/live") { watch(res); return; }
@@ -75,9 +90,10 @@ const http = createServer(async (req, res) => {
 
   if (path === "/twiml" && req.method === "POST") {
     const params = await readForm(req);
+    if (!params) { tooBig(res); return; }
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     const caller = store.caller(params.From ?? "unknown");
-    const verdict = admit(store, caller.id, callsInProgress());
+    const verdict = admit(store, caller.id, busy());
     xml(res, verdict.ok ? relayTwiml(callCode(params.From, params.code)) : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
     return;
   }
@@ -87,12 +103,13 @@ const http = createServer(async (req, res) => {
     const { id: who, cookie } = visitor(req.headers.cookie), identity = identityOf(who);
     res.setHeader("set-cookie", cookie);
     // The same checks run again on /twiml. Asking here lets the page say so before it rings.
-    const verdict = admit(store, store.idOf(`client:${identity}`), callsInProgress());
+    const verdict = admit(store, store.idOf(`client:${identity}`), busy());
     if (verdict.ok) reply(200, { token: accessToken(browser, identity) }); else reply(429, { reason: verdict.reason });
     return;
   }
   if (path === "/ended" && req.method === "POST") {
     const params = await readForm(req);
+    if (!params) { tooBig(res); return; }
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     recordEnding(params.SessionStatus, params.ErrorCode);
     const failed = params.SessionStatus === "failed";
