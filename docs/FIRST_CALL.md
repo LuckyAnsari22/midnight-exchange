@@ -23,7 +23,7 @@ In a second terminal, start a tunnel:
 cloudflared tunnel --url http://localhost:8080
 ```
 
-Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and check that `https://<host>/health` says `ok`. Set the number's voice webhook to `https://<host>/twiml`, HTTP POST.
+Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and check that `https://<host>/health` says `"ok":true`. Set the number's voice webhook to `https://<host>/twiml`, HTTP POST.
 
 ## For calls from the web page
 
