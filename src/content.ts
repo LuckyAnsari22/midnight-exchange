@@ -17,6 +17,8 @@ export function safetyText(doc: string): Record<string, Script> {
 }
 export const LINES: Record<string, Script> = { ...JSON.parse(read("content/lines.json")), ...safetyText(read("docs/SAFETY.md")) };
 export const ALL_SMALL_THINGS: SmallThing[] = JSON.parse(read("content/small-things.json"));
+/** Her room gains these in order, one for each finished call. A gap is simply not drawn yet. */
+export const ROOM_THINGS: (Script & { id: string })[] = JSON.parse(read("content/room.json"));
 /** Only the ones she can actually ask for. */
 export const SMALL_THINGS = ALL_SMALL_THINGS.filter((t) => t.text);
 
