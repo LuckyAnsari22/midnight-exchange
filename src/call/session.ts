@@ -4,7 +4,7 @@ import { config } from "../config.ts";
 import type { Store } from "../store/store.ts";
 import { addMinutes, countCall } from "../store/limits.ts";
 import { respond } from "../character/llm.ts";
-import { recordTtft } from "../metrics.ts";
+import { recordReply, recordTtft } from "../metrics.ts";
 import { createDirector } from "./director.ts";
 import { claudeSeesDistress } from "../safety/distress.ts";
 import { publish } from "../live/hub.ts";
@@ -45,6 +45,9 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
   let grace: NodeJS.Timeout | undefined;
   const startedAt = Date.now();
 
+  let heardAt: number | null = null;     // when the caller's last words arrived, until she answers
+  const answered = () => { if (heardAt !== null) recordReply(Date.now() - heardAt); heardAt = null; };
+
   const send = (message: string) => { if (ws.readyState === WebSocket.OPEN && !holding) ws.send(message); else waiting.push(message); };
 
   // Her second voice, for the drift. If Twilio refuses it, the call keeps one voice: her words carry the story.
@@ -78,8 +81,8 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
     },
     out: {
       turn: () => { waiting = waiting.filter((m) => !/^\{"type":"(text|play)"/.test(m)); }, // an old line must not come out after a reconnect
-      say: (token, last) => send(textMessage(token, last)),
-      play: (clip, interruptible) => send(playMessage(clipUrl(clip), interruptible)),
+      say: (token, last) => { answered(); send(textMessage(token, last)); },
+      play: (clip, interruptible) => { answered(); send(playMessage(clipUrl(clip), interruptible)); },
       hush: () => send(playMessage(clipUrl(HUSH), true)),
       voice: setVoice,
       screen: (event) => { publish(event); if (event.type === "reached") send(ignoreBackchannelMessage()); },
@@ -101,7 +104,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
     receive(m: unknown) {
       const e = readMessage(m);
       if (!e) return;
-      if (e.type === "words") director.words(e.text);
+      if (e.type === "words") { heardAt = Date.now(); director.words(e.text); }
       else if (e.type === "talking") director.talking(e.on);
       else if (e.type === "interrupt") director.interrupted(e.heard);
       else if (e.type === "key") director.key();
@@ -124,6 +127,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
     disconnected(from: WebSocket, code: number) {
       if (from !== ws) return; // an old socket closing after we already resumed on a new one
       if (code === 1000 || ended) return finish();
+      heardAt = null; // a dropped line is not a slow reply
       const droppedAt = Date.now();
       grace = setTimeout(() => finish(droppedAt), RECONNECT_GRACE_MS);
     },

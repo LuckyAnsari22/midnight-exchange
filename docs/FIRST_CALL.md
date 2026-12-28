@@ -43,4 +43,4 @@ Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and
 | Change voice mid-call | The next line uses the new voice | |
 | Stay silent throughout | Nothing blames the caller or hangs up on them | |
 | Drop the connection | The call resumes and counts once | |
-| Time to first word | Write down p50 and p95 from `/metrics` | |
+| Time to first word | Write down `reply_ms` p50, p95 and `over_target` from `/metrics`. Twilio adds its own speech time on top, so compare with its Conversation Relay Insights page | |

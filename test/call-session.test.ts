@@ -124,3 +124,13 @@ test("if Claude fails she says the fixed line, and nothing the caller said is sa
   assert.doesNotMatch(JSON.stringify(server.state()) + server.output(), /secret/);
   assert.equal(callers().at(-1).smallThing, SMALL_THINGS[0].id);
 });
+
+test("the time from a caller's words to her answer is measured", async () => {
+  const read = async () => (await fetch(`http://127.0.0.1:${server.port}/metrics`)).json() as Promise<any>;
+  const before = (await read()).reply_ms.n;
+  const call = await reached();
+  const { reply_ms, target_ms } = await read();
+  assert.ok(reply_ms.n > before);
+  assert.ok(reply_ms.p50 >= 0 && target_ms === 1200);
+  await call.hangUp();
+});

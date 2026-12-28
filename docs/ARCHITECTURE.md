@@ -28,7 +28,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/character/llm.ts`, `claude.ts` | Asks Claude, and enforces the limit. No tools | Pick the model with `npm run compare` |
 | `src/store/store.ts` | JSON file: hashed number, call count, date, small-thing id, tape ids, song progress, daily usage | |
 | `src/store/limits.ts` | Daily limits | |
-| `src/metrics.ts` | Time to first word | |
+| `src/metrics.ts` | Reply times against Twilio's 1.2 s target, and how calls ended. Shown at `/metrics` | Real numbers from live calls |
 
 Not written yet: the finished screen (`web/board/` has only the rough room in three palettes), the real recordings, and `Dockerfile`.
 
