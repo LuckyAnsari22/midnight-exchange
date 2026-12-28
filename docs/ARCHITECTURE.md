@@ -16,7 +16,8 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/call/session.ts` | One call's connection: Twilio messages, voices, reconnects, saving | |
 | `src/call/director.ts` | Runs the story for calls and the terminal: timing, lines, interruptions, failures | |
 | `src/call/relay-messages.ts`, `twiml.ts`, `signature.ts` | Twilio messages in and out, markup, request signing | Check the playback events on a live call |
-| `src/call/browser.ts` | Tokens for calls from a web page, given out at `/call-token` | The page and its button, then a live test |
+| `src/call/browser.ts` | Tokens for calls from a web page, given out at `/call-token` | A live test |
+| `web/call/` | The front page. `flow.js` is what it shows at each moment, pure. `call.js` runs the call with Twilio's Voice JavaScript SDK | A live test |
 | `src/call/clips.ts` | Finds the clips and reads their lengths. Serves them on `/audio/`. See [AUDIO.md](AUDIO.md) | Real recordings |
 | `src/live/hub.ts` | Sends screen events to browsers on `/live` | |
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |

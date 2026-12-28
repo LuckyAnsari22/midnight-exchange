@@ -7,6 +7,7 @@ const DEV_SALT = "dev-salt";
 export const config = {
   port: num(process.env.PORT, 8080),
   publicHost: process.env.PUBLIC_HOST ?? "localhost:8080",
+  phone: /^\+\d{8,15}$/.test(process.env.PHONE_NUMBER ?? "") ? process.env.PHONE_NUMBER! : null, // shown on the front page
   model: process.env.MODEL ?? "claude-sonnet-5-5",
   maxCallSeconds: num(process.env.MAX_CALL_SECONDS, 300),
   maxCallsPerCallerPerDay: num(process.env.MAX_CALLS_PER_CALLER_PER_DAY, 6),
