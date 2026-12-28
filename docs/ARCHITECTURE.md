@@ -20,6 +20,7 @@ Twilio handles speech to text, text to speech and interruptions. It talks to our
 | `src/live/hub.ts` | Sends screen events to browsers on `/live` | |
 | `src/game/beats.ts`, `events.ts` | The rules: `step(state, event)` returns new state and effects. Pure | |
 | `src/game/tape.ts` | Turns how a caller played into their own arrangement of the song. Pure | Check its time steps on real calls |
+| `web/player/` | The page that plays a tape: `cassette.js` draws it, `sound.js` makes the placeholder sounds, `player.js` runs it | Swap in the real recordings |
 | `src/game/listen.ts` | Turns the caller's words into an event | Test on real speech |
 | `src/safety/distress.ts` | Spots distress twice: word matching, then Claude's judgement. Unreviewed | Prompt 7 |
 | `src/content.ts`, `content/` | Fixed lines, small things and the gaps in them | Replace every `TODO_LUCKY` |

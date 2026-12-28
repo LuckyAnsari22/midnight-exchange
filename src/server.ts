@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
-import { arrange, BARS, isTape } from "./game/tape.ts";
+import { arrange, BARS, isTape, story } from "./game/tape.ts";
 import { WebSocketServer } from "ws";
 import { config, productionProblems } from "./config.ts";
 import { Store } from "./store/store.ts";
@@ -22,8 +22,9 @@ if (problems.length) {
 const missing = Object.entries(clipLengths()).filter(([, seconds]) => !seconds).map(([clip]) => clip);
 if (missing.length) console.warn(`No clip for: ${missing.join(", ")}. She has a line for each.`);
 
-/** The pixel screen. Only these files are served. */
-const BOARD: Record<string, string> = { "index.html": "text/html", "board.js": "text/javascript", "room.js": "text/javascript", "palettes.js": "text/javascript" };
+/** The pages. Only these files are served, from web/. */
+const PAGES: Record<string, string> = { "/board/": "board/index.html" };
+for (const file of ["board/board.js", "board/stage.js", "board/room.js", "board/palettes.js", "player/player.js", "player/cassette.js", "player/sound.js"]) PAGES[`/${file}`] = file;
 const store = new Store();
 const token = process.env.TWILIO_AUTH_TOKEN;
 
@@ -45,14 +46,13 @@ const http = createServer(async (req, res) => {
 
   if (path === "/live") { watch(res); return; }
   if (path === "/board") { res.statusCode = 301; res.setHeader("location", "/board/"); res.end(); return; }
-  if (path.startsWith("/board/")) {
-    const file = path.slice(7) || "index.html", type = Object.hasOwn(BOARD, file) && BOARD[file];
-    if (type) { res.setHeader("content-type", `${type}; charset=utf-8`); res.setHeader("cache-control", "no-cache"); res.end(readFileSync(new URL(`../web/board/${file}`, import.meta.url))); return; }
-  }
-  if (path.startsWith("/tape/")) {
-    // The id is the whole tape, so there is nothing to look up and nothing about the caller to leak.
-    const id = path.slice(6);
-    if (isTape(id)) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ tape: id, bars: BARS, ...arrange(id) })); return; }
+  // A tape's id is the whole tape, so there is nothing to look up and nothing about the caller to leak.
+  const [, id, data] = /^\/tape\/([^/.]*)(\.json)?$/.exec(path) ?? [];
+  if (isTape(id) && data) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ tape: id, bars: BARS, ...arrange(id), story: story(id) })); return; }
+  const page = isTape(id) ? "player/index.html" : Object.hasOwn(PAGES, path) && PAGES[path];
+  if (page) {
+    res.setHeader("content-type", `${page.endsWith(".js") ? "text/javascript" : "text/html"}; charset=utf-8`); res.setHeader("cache-control", "no-cache");
+    res.end(readFileSync(new URL(`../web/${page}`, import.meta.url))); return;
   }
   if (path.startsWith("/audio/")) {
     const clip = clipFile(path);

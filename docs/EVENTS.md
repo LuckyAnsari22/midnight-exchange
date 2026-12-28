@@ -30,7 +30,7 @@ No caller words, ever. `room` shows that some caller has finished calls before, 
 | `drift` | | Her mind wanders | She looks away |
 | `piece` | `piece`: `drums`, `bass` or `melody` | A piece is won | That sound bar fills |
 | `song` | | The whole tune starts | All three bars play |
-| `tape` | `tape`: four characters, `0` to `9` or `a` to `f` | Straight after `song` | This caller's own arrangement. Read it at `/tape/<id>` |
+| `tape` | `tape`: four characters, `0` to `9` or `a` to `f` | Straight after `song` | This caller's own arrangement. `/tape/<id>` plays it, and `/tape/<id>.json` is the data |
 | `remember` | | She asks about the small thing | She waits |
 | `goodbye` | | The farewell, or the caller hung up | Resting screen |
 
