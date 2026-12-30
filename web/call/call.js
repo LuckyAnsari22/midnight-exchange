@@ -7,10 +7,10 @@ import { picture, START, step, words } from "/call/flow.js";
 
 const $ = (id) => document.getElementById(id);
 const page = document.documentElement; // innerWidth would grow with a canvas that is too wide, as after turning a phone
-let state = START, call = null, device = null, live = null, drawn = "";
+let state = START, call = null, device = null, live = null, drawn = "", attempt = 0, note = null;
 
 function show() {
-  const { button, busy, status } = words(state);
+  const { button, busy, status: said } = words(state), status = (state.phase === "idle" && note) || said;
   $("call").textContent = button;
   $("call").disabled = busy;
   if ($("status").textContent !== status) $("status").textContent = status;
@@ -26,8 +26,9 @@ function show() {
 }
 const tell = (event) => { state = step(state, event); show(); };
 
-/** Everything the call was using. Safe to run twice. */
+/** Everything the call was using. Safe to run twice. Anything still under way for the old attempt then does nothing. */
 function tidy() {
+  attempt++;
   live?.close(); device?.destroy();
   live = device = call = null;
 }
@@ -43,6 +44,7 @@ function follow(code) {
 
 async function ring() {
   tell({ type: "press" });
+  const mine = ++attempt, stale = () => mine !== attempt;
   if (!window.Twilio?.Device) return fail("offline");
   try {
     // Twilio's advice: ask before making the Device, so a refusal can be explained. Then let the microphone go again.
@@ -60,16 +62,16 @@ async function ring() {
   try {
     const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
     await follow(code);
-    device = new Twilio.Device(pass.token, { codecPreferences: ["opus", "pcmu"], logLevel: "error", appName: "one-line-at-a-time" });
-    device.on("error", () => fail("call"));
+    const phone = device = new Twilio.Device(pass.token, { codecPreferences: ["opus", "pcmu"], logLevel: "error", appName: "one-line-at-a-time" });
+    phone.on("error", () => { if (!stale()) fail("call"); });
     tell({ type: "connecting" });
-    const mine = await device.connect({ params: { code } });
-    if (state.phase !== "ringing") return mine.disconnect(); // they hung up while it was still dialling
-    call = mine;
-    mine.on("accept", () => tell({ type: "answered" }));
-    mine.on("error", () => fail("call"));
-    for (const over of ["disconnect", "cancel", "reject"]) mine.on(over, () => { if (call === mine) { tidy(); tell({ type: "hungup" }); } });
-  } catch { fail("call"); }
+    const ours = await phone.connect({ params: { code } });
+    if (stale()) return ours.disconnect(); // they hung up while it was still dialling
+    call = ours;
+    ours.on("accept", () => { if (!stale()) tell({ type: "answered" }); });
+    ours.on("error", () => { if (!stale()) fail("call"); });
+    for (const over of ["disconnect", "cancel", "reject"]) ours.on(over, () => { if (!stale()) { tidy(); tell({ type: "hungup" }); } });
+  } catch { if (!stale()) fail("call"); }
 }
 
 $("call").onclick = () => {
@@ -83,5 +85,5 @@ show();
 try {
   const { browser, phone } = await (await fetch("/call-info")).json();
   if (phone) { $("phone").hidden = false; $("number").textContent = phone; $("number").href = `tel:${phone}`; }
-  if (!browser) { $("call").hidden = true; $("status").textContent = phone ? "Call her from your phone." : "Calling from this page isn't set up yet."; }
+  if (!browser) { $("call").hidden = true; note = phone ? "Call her from your phone." : "Calling from this page isn't set up yet."; show(); }
 } catch { /* the button will explain if the server is really gone */ }
