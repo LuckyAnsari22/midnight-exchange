@@ -9,7 +9,7 @@ const TUNE = [[[0, 76], [1.5, 74], [2, 72]], [[0, 69], [1, 72], [2.5, 74]], [[0,
 
 function voice(ctx, out, { at, type, from, to = from, length, loud }) {
   const osc = new OscillatorNode(ctx, { type, frequency: from }), env = new GainNode(ctx, { gain: 0 });
-  osc.frequency.exponentialRampToValueAtTime(to, at + length);
+  osc.frequency.setValueAtTime(from, at); osc.frequency.exponentialRampToValueAtTime(to, at + length); // without the first, the slide starts now, not at `at`
   env.gain.setValueAtTime(0, at); env.gain.linearRampToValueAtTime(loud, at + 0.008); env.gain.exponentialRampToValueAtTime(0.001, at + length);
   osc.connect(env).connect(out); osc.start(at); osc.stop(at + length + 0.02);
 }

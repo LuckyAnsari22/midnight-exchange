@@ -13,8 +13,8 @@ export function paint(canvas, scene, sceneWidth, view, colours, room, height) {
   ink.putImageData(pixels, 0, 0);
   if (canvas.width !== view.w * size || canvas.height !== view.h * size) {
     canvas.width = view.w * size; canvas.height = view.h * size;
-    canvas.style.width = `${canvas.width / sharp}px`; canvas.style.height = `${canvas.height / sharp}px`;
   }
+  canvas.style.width = `${canvas.width / sharp}px`; canvas.style.height = `${canvas.height / sharp}px`; // zooming can change these alone
   const pen = canvas.getContext("2d");
   pen.imageSmoothingEnabled = false;
   pen.drawImage(small, 0, 0, canvas.width, canvas.height);
