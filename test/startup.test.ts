@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { productionProblems } from "../src/config.ts";
+import { num, productionProblems } from "../src/config.ts";
 import { LINES, SAFETY_LINES } from "../src/content.ts";
 import { startServer } from "./helpers/harness.ts";
 
@@ -16,6 +16,17 @@ test("production refuses to start without TWILIO_AUTH_TOKEN", async () => {
   assert.equal(r.started, false);
   assert.equal(r.exitCode, 1);
   assert.match(r.output, /TWILIO_AUTH_TOKEN/);
+});
+
+test("a mistyped limit keeps the default instead of closing the line or removing the limit", () => {
+  for (const bad of [undefined, "", " ", "five", "Infinity", "-1", "0", "NaN"]) assert.equal(num(bad, 5, 1), 5, String(bad));
+  assert.deepEqual([num("3", 5, 1), num("0", 8)], [3, 0]);
+});
+
+test("production refuses an address Twilio couldn't reach", () => {
+  const said = (PUBLIC_HOST: string) => /PUBLIC_HOST/.test(productionProblems({ NODE_ENV: "production", PUBLIC_HOST }, [], []).join());
+  for (const bad of ["https://calls.example.com", "calls.example.com/twiml", "localhost:8080", "127.0.0.1", "calls example.com"]) assert.ok(said(bad), bad);
+  for (const good of ["my-app.fly.dev", "calls.example.com", "a1b2.ngrok-free.app:443"]) assert.ok(!said(good), good);
 });
 
 test("production refuses to start with a missing or example CALLER_HASH_SALT", async () => {
