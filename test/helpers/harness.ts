@@ -89,7 +89,7 @@ export async function startServer(env: Record<string, string> = {}) {
   return {
     port, started, exitCode: () => child.exitCode, output: () => output,
     state: () => JSON.parse(readFileSync(dataFile, "utf8")),
-    stop: async () => { child.kill(); await exited; rmSync(dataFile, { force: true }); },
+    stop: async () => { child.kill(); await exited; for (const f of [dataFile, `${dataFile}.good`]) rmSync(f, { force: true }); },
   };
 }
 export type Running = Awaited<ReturnType<typeof startServer>>;

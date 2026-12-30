@@ -28,8 +28,17 @@ test("a half-written file is put aside, and the last good copy is used", () => f
   assert.deepEqual(new Store(file).caller("+1").tapes, ["3f9a"], "the repaired file loads normally");
 }));
 
+test("a file that is missing, or whole but emptied, never replaces the good copy with nothing", () => folder((_, file) => {
+  finish(new Store(file), "+1", "3f9a");
+  new Store(file);
+  for (const bad of ['{"callers":null}', "{}", '{"callers":[]}', '{"callers":{},"usage":7}', null]) {
+    if (bad === null) rmSync(file); else writeFileSync(file, bad);
+    assert.deepEqual(new Store(file).caller("+1").tapes, ["3f9a"], String(bad));
+  }
+}));
+
 test("with no good copy, she still answers", () => folder((_, file) => {
-  for (const bad of ["", "null", "[]", "nonsense"]) { writeFileSync(file, bad); assert.deepEqual(new Store(file).db.callers, {}, bad); }
+  for (const bad of ["", "null", "[]", "nonsense"]) { rmSync(`${file}.good`, { force: true }); writeFileSync(file, bad); assert.deepEqual(new Store(file).db.callers, {}, bad); }
 }));
 
 test("a save that fails doesn't end the call, and is tried again", () => folder((_, file) => {
