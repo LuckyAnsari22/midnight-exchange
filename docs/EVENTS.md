@@ -4,7 +4,7 @@ One-way messages from our server to the pixel screen. `src/game/beats.ts` create
 
 ## Privacy
 
-No caller words, ever. `room` shows that some caller has finished calls before, never who. Also never their name, number, hashed number, Twilio id, the small thing, or whether they remembered it. The screen is not told about distress, silence, or why a call ended. A test checks that events contain only the fields below.
+No caller words, ever. `room` shows how many tapes some caller has, never whose. Also never their name, number, hashed number, Twilio id, the small thing, or whether they remembered it. The screen is not told about distress, silence, or why a call ended. A test checks that events contain only the fields below.
 
 ## Every event
 
