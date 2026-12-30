@@ -23,13 +23,14 @@ const calls = new Map<string, Call>();
 /** Calls we have answered whose WebSocket hasn't arrived yet, by Twilio's CallSid, with when to stop expecting them. */
 const expected = new Map<string, number>();
 const EXPECT_MS = 15_000;
+const connected = (callSid: string) => [...calls.values()].some((c) => c.callSid === callSid);
 /** Hold a place, or several people ringing in the same second would all get past the limit. */
-export const expectCall = (callSid: string | undefined, now = Date.now()) => { if (callSid) expected.set(callSid, now + EXPECT_MS); };
+export const expectCall = (callSid: string | undefined, now = Date.now()) => { if (callSid && !connected(callSid)) expected.set(callSid, now + EXPECT_MS); };
 export const stopExpecting = (callSid: string | undefined) => { if (callSid) expected.delete(callSid); };
 /** Calls happening now or about to. `except`: Twilio may ask twice about one call, which must not count against itself. */
 export const callsInProgress = (except?: string, now = Date.now()) => {
   for (const [sid, until] of expected) if (until <= now) expected.delete(sid);
-  return calls.size + expected.size - (except && expected.has(except) ? 1 : 0);
+  return calls.size + expected.size - (except && (expected.has(except) || connected(except)) ? 1 : 0);
 };
 /** Our server is stopping. Save every call, then close with 1012, which makes Twilio reconnect instead of hanging up. */
 export const handOverCalls = () => { for (const call of [...calls.values()]) call.handOver(); };
@@ -122,6 +123,7 @@ function startCall(socket: WebSocket, store: Store, setup: Setup) {
 
   const call = {
     code,
+    callSid: setup.callSid,
     receive(m: unknown) {
       const e = readMessage(m);
       if (!e) return;

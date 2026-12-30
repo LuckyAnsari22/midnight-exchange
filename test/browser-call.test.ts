@@ -67,10 +67,11 @@ test("only a POST gets a token", async () => {
 
 test("a browser can name its call, so its page follows that call on the live screen", async () => {
   const open = await startServer({ ...ENV });
-  const live = await watchLive(open.port), code = "0123456789abcdef";
+  let live: Awaited<ReturnType<typeof watchLive>> | undefined; const code = "0123456789abcdef";
   const twiml = async (params: Record<string, string>) => (await fetch(`http://127.0.0.1:${open.port}/twiml`, { method: "POST", headers: { "x-twilio-signature": sign(`https://${HOST}/twiml`, params) }, body: new URLSearchParams(params) })).text();
   const start = async (n: number, from: string, sent: string) => { const c = await dial(open.port, { sessionId: `VX-named-${n}`, from, customParameters: { code: sent } }); await c.until("her first line", (m) => m.type === "text"); return c; };
   try {
+    live = await watchLive(open.port);
     assert.match(await twiml({ From: "client:visitor_1", code }), new RegExp(`<Parameter name="code" value="${code}"/></ConversationRelay>`));
     for (const params of [{ From: "client:visitor_1", code: `"/><Say>hi` }, { From: "+15550001", code }]) assert.doesNotMatch(await twiml(params as Record<string, string>), /<Parameter/);
     const calls = [await start(1, "client:visitor_1", code), await start(2, "client:visitor_2", code), await start(3, "+15550001", "fedcba9876543210"), await start(4, "client:visitor_3", "their name")];
@@ -79,5 +80,5 @@ test("a browser can name its call, so its page follows that call on the live scr
     assert.equal(new Set(codes).size, 4, "two calls shared a name");
     assert.ok(!codes.includes("fedcba9876543210") && !codes.includes("their name"));
     for (const c of calls) await c.hangUp();
-  } finally { live.close(); await open.stop(); }
+  } finally { live?.close(); await open.stop(); }
 });

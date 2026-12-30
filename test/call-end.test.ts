@@ -61,6 +61,7 @@ test("people ringing in the same moment can't all get past the limit", async () 
     assert.match(await ring(10), /busy/);
     const call = await dial(small.port, { sessionId: "VX-placed", callSid: "CA-9" });
     await call.until("her first line", (m) => m.type === "text");
+    assert.match(await ring(9), /<ConversationRelay/, "nor is asking again once that call has connected");
     await call.hangUp();
     assert.match(await ring(10), /<ConversationRelay/, "a held place and its call are counted once, and freed once");
   } finally { await small.stop(); }
