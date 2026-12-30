@@ -254,3 +254,7 @@ test("the room starts with one tape for each finished call", () => {
   assert.deepEqual(screens(play([START]).effects).map((e) => e.type), ["ring", "room", "lamps"]);
   for (const tapes of [undefined, 0, 3]) assert.equal((screens(play([{ ...START, tapes }]).effects)[1] as { tapes: number }).tapes, tapes ?? 0);
 });
+
+test("a question that ends the noise is marked as a question, about her being an AI or not", () => {
+  for (const q of [ASKED, { ...ASKED, aboutAi: true }]) assert.equal(play([START, q]).state.tape, mark("opening", "asked", 0));
+});
