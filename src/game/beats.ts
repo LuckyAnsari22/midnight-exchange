@@ -175,7 +175,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
 
   // Always answered plainly, and never counted as the detour.
   if (event.type === "caller_asked_question" && event.aboutAi) {
-    if (s.beat === "noise") reach();
+    if (s.beat === "noise") reach("asked");
     if (s.stage === "hearing") open();
     if (s.stage === "drifting") admit();
     say("i_am_ai");
@@ -201,7 +201,7 @@ export function step(state: State, event: GameEvent): { state: State; effects: E
     case "key_pressed": reply(false, "key"); break;
     case "caller_asked_question": {
       const waiting = s.beat === "noise" || s.stage === "hearing" || s.stage === "drifting";
-      if (waiting || s.detoured || now >= DUE[s.beat] + DETOUR_CUTOFF) { reply(); break; }
+      if (waiting || s.detoured || now >= DUE[s.beat] + DETOUR_CUTOFF) { reply(false, "asked"); break; }
       s.detoured = true;
       say("answer", { length: "short" });
       break;
