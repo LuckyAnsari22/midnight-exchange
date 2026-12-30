@@ -19,7 +19,7 @@ Dec 24, 2026 · @Lucky Ansari
 
 In [five studies with 1,225 people](https://www.hks.harvard.edu/publications/conveying-and-detecting-listening-during-live-conversation), listeners' minds wandered 24% of the time, and speakers often believed they were being heard. In India, only [41% of people aged 15 to 24](https://www.unicef.org/india/press-releases/unicef-report-spotlights-mental-health-impact-covid-19-children-and-young-people) said it's good to seek support for mental health problems, against an average of 83% across 21 countries (UNICEF and Gallup, 2021).
 
-**The challenge:** let a student feel a crowded mind from the inside, and practise bringing someone back kindly, in one ordinary phone call. No app, no score, no diagnosis, and nothing they say is saved.
+**The challenge:** let a student feel a crowded mind from the inside, and practise bringing someone back kindly, in one ordinary phone call. No app, no score, no diagnosis, and we never save what they say. (Twilio, its speech service and Claude handle the words to run the call, under their own terms.)
 
 **Our answer:** she drifts, she admits it, and you bring her back. Each time, a piece of a lost song returns.
 
