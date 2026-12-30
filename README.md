@@ -2,7 +2,7 @@
 
 A phone call with a character whose head is too crowded to listen. Forty murmurs play at once. You speak, and everything stops. By staying with one thing at a time, you help her rebuild a song she can't remember: drums, then bass, then melody. Nobody can fail.
 
-Every caller leaves with their own tape: an arrangement of the song made from how and when they brought each part back. It goes on her shelf, and her room has one more thing in it when they call again.
+Everyone who hears the whole song leaves with their own tape: an arrangement made from how and when they brought each part back. It goes on her shelf. Still to come: her room will have one more thing in it when they call again.
 
 Built for the **Twilio Voice AI Hackathon, Track 2**. It is a story game, not therapy.
 

@@ -44,7 +44,7 @@ It refuses to start until the three texts in `docs/SAFETY.md` and every real rec
 
 ## Restarts
 
-New callers hear that the line is busy. Calls get 25 seconds to finish. The rest are saved and handed back to Twilio, which tries to reconnect three times over a few seconds. In the test our server was back 1.3 seconds after letting go. A deploy on a real host can take longer, and then the caller loses the call. So deploy when `/health` shows `"calls":0`.
+New callers hear that the line is busy. Calls get 25 seconds to finish. The rest are saved and handed back to Twilio, which tries to reconnect three times over a few seconds. The game itself isn't saved, so her story starts again from the noise. In the test our server was back 1.3 seconds after letting go. A deploy on a real host can take longer, and then the caller loses the call. So deploy when `/health` shows `"calls":0`.
 
 ## After the deadline
 
