@@ -4,10 +4,26 @@ Decisions made since:
 - 2026-12-25: save both the tape id and the song progress (see CLAUDE.md rule 3).
 - 2026-12-25: a tape is the caller's copy of the song. Its id stands for the song they rebuilt and contains no caller words.
 - 2026-12-25: the character is "she". The plan below still says "he".
+- 2026-12-28: two additions, still with no score, no failing and no streaks:
+  - Your tape. Every caller leaves with their own arrangement of the song. Code picks it from how and when they brought each part back, never from their words. No arrangement is better than another.
+  - Her room remembers. Each finished call puts its tape on her shelf and adds one thing to her room. The things come from Lucky.
+- 2026-12-30: "The problem" below was added, with students as the audience. It draws on Smart India Hackathon statements SIH25092 (student mental health), 26003 (memory games) and 26097 (voice assistant). The entry is still Twilio Track 2.
 -->
 # One Line at a Time: verdict and research prompts
 
 Dec 24, 2026 · @Lucky Ansari
+
+## The problem
+
+**When your mind is too loud to listen, nobody can tell, and it's hard to say so.**
+
+In [five studies with 1,225 people](https://www.hks.harvard.edu/publications/conveying-and-detecting-listening-during-live-conversation), listeners' minds wandered 24% of the time, and speakers often believed they were being heard. In India, only [41% of people aged 15 to 24](https://www.unicef.org/india/press-releases/unicef-report-spotlights-mental-health-impact-covid-19-children-and-young-people) said it's good to seek support for mental health problems, against an average of 83% across 21 countries (UNICEF and Gallup, 2021).
+
+**The challenge:** let a student feel a crowded mind from the inside, and practise bringing someone back kindly, in one ordinary phone call. No app, no score, no diagnosis, and we never save what they say. (Twilio, its speech service and Claude handle the words to run the call, under their own terms.)
+
+**Our answer:** she drifts, she admits it, and you bring her back. Each time, a piece of a lost song returns.
+
+Don't claim the call reduces anxiety or teaches listening. Nothing here has tested that. The first study was read as an abstract only.
 
 ## Verdict
 

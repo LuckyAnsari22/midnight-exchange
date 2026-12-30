@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { arrange, story } from "../src/game/tape.ts";
 import { startServer } from "./helpers/harness.ts";
 
 // Plain JavaScript for the browser, so it has no types.
@@ -30,6 +31,15 @@ test("40 lamps are lit in the noise, and one in the song", async () => {
   assert.deepEqual([lit("noise"), lit("song")], [40, 1]);
 });
 
+test("the lamps and sound bars follow the call", async () => {
+  const { drawRoom, BOARD: b, W } = await load("room.js");
+  const lamps = (scene: Uint8Array) => Array.from({ length: 40 }, (_, k) => scene[(b.y + Math.floor(k / b.cols) * b.cell) * W + b.x + (k % b.cols) * b.cell + 2] === 5).filter(Boolean).length;
+  for (const lit of [0, 1, 8, 40]) assert.equal(lamps(drawRoom("noise", { lit })), lit);
+  const bar = (scene: Uint8Array, k: number) => scene[96 * W + 222 + k * 12] === 10; // the lowest step of a bar
+  const scene = drawRoom("noise", { lit: 1, pieces: ["drums", "melody"] });
+  assert.deepEqual([0, 1, 2].map((k) => bar(scene, k)), [true, false, true]);
+});
+
 test("the server shows the screen, and only its own files", async () => {
   const server = await startServer();
   try {
@@ -37,5 +47,16 @@ test("the server shows the screen, and only its own files", async () => {
     assert.match((await get("/board")).headers.get("content-type")!, /text\/html/);
     assert.match((await get("/board/room.js")).headers.get("content-type")!, /text\/javascript/);
     for (const bad of ["/board/..%2f..%2fpackage.json", "/board/nope.js", "/board/constructor"]) assert.equal((await get(bad)).status, 404, bad);
+  } finally { await server.stop(); }
+});
+
+test("anyone with a tape's id can read its arrangement, and nothing else", async () => {
+  const server = await startServer();
+  try {
+    const get = (id: string) => fetch(`http://127.0.0.1:${server.port}/tape/${id}`);
+    assert.deepEqual(await (await get("3f9a.json")).json(), { tape: "3f9a", bars: 16, ...arrange("3f9a"), story: story("3f9a") });
+    assert.match((await get("3f9a")).headers.get("content-type")!, /text\/html/);
+    for (const file of ["player.js", "cassette.js", "sound.js"]) assert.match((await fetch(`http://127.0.0.1:${server.port}/player/${file}`)).headers.get("content-type")!, /text\/javascript/, file);
+    for (const bad of ["", "3f9", "zzzz", "zzzz.json", "3f9a/x", "3f9a.js", ".json"]) assert.equal((await get(bad)).status, 404, bad);
   } finally { await server.stop(); }
 });

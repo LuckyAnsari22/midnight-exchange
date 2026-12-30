@@ -23,7 +23,16 @@ In a second terminal, start a tunnel:
 cloudflared tunnel --url http://localhost:8080
 ```
 
-Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and check that `https://<host>/health` says `ok`. Set the number's voice webhook to `https://<host>/twiml`, HTTP POST.
+Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and check that `https://<host>/health` says `"ok":true`. Set the number's voice webhook to `https://<host>/twiml`, HTTP POST.
+
+## For calls from the web page
+
+- [ ] Create a TwiML app with the voice address `https://<host>/twiml`, HTTP POST.
+- [ ] Create a Standard API key. Restricted keys can't make tokens.
+- [ ] Fill in the four browser settings in `.env`.
+- [ ] Open `https://<host>/` and press "Call her". Check that she can hear you, that you can hear her, and that speaking over her works without headphones too.
+- [ ] Watch the lamps during the call: they should follow yours, even while someone else is calling.
+- [ ] Hang up, then press "Play your tape".
 
 ## Questions only a real call can answer
 
@@ -43,4 +52,4 @@ Put the tunnel host in `PUBLIC_HOST` without `https://`, restart the server, and
 | Change voice mid-call | The next line uses the new voice | |
 | Stay silent throughout | Nothing blames the caller or hangs up on them | |
 | Drop the connection | The call resumes and counts once | |
-| Time to first word | Write down p50 and p95 from `/metrics` | |
+| Time to first word | Write down `reply_ms` p50, p95 and `over_target` from `/metrics`. Twilio adds its own speech time on top, so compare with its Conversation Relay Insights page | |

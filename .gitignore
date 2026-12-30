@@ -1,7 +1,7 @@
 node_modules/
 dist/
 .env
-data/*.json
+data/
 *.log
 # Audio stays off GitHub until assets/audio/LICENSE-AUDIO.md records permission. npm run audio makes the rest.
 assets/audio/raw/**
