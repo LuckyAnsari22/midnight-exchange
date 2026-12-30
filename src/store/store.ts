@@ -41,11 +41,13 @@ export function cleanDb(raw: any): Db {
   return { callers, usage: raw?.usage ?? raw?.world?.usage ?? {} };
 }
 
-/** A saved file, or null if it is missing or damaged. */
+const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A saved file, or null if it is missing or damaged. We always write `callers`, so a file without it is damaged. */
 function readDb(file: string): Db | null {
   try {
     const raw = JSON.parse(readFileSync(file, "utf8"));
-    return raw && typeof raw === "object" && !Array.isArray(raw) ? cleanDb(raw) : null;
+    return isObject(raw?.callers) && isObject(raw.usage ?? {}) ? cleanDb(raw) : null;
   } catch { return null; }
 }
 
@@ -54,14 +56,16 @@ export class Store {
   constructor(private file: string | null = config.dataFile) {
     if (file) this.load(file);
   }
-  /** A file we can't read is put aside, never deleted, and the copy from the last good start is used. */
+  /** A file we can't read is put aside, never deleted. Then, or if it is missing, the copy from the last good start is used. */
   private load(file: string) {
     const good = `${file}.good`;
     let db = readDb(file);
-    if (!db && existsSync(file)) {
-      console.error("saved data could not be read. Using the last good copy.");
-      try { renameSync(file, `${file}.broken-${Date.now()}`); } catch { /* the next save replaces it */ }
-      db = readDb(good);
+    if (!db) {
+      if (existsSync(file)) {
+        console.error("saved data could not be read. Using the last good copy.");
+        try { renameSync(file, `${file}.broken-${Date.now()}`); } catch { /* the next save replaces it */ }
+      }
+      db = readDb(good); // also when the file has gone missing, or the save below would replace the copy with nothing
     }
     this.db = db ?? this.db;
     this.save();
