@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer, get, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,6 +93,29 @@ export async function startServer(env: Record<string, string> = {}) {
   };
 }
 export type Running = Awaited<ReturnType<typeof startServer>>;
+
+/** Listen to /live as a screen does. Ready once we are listening, because the server never repeats an event. */
+export async function watchLive(port: number) {
+  const events: any[] = []; let buffer = "";
+  const req = get(`http://127.0.0.1:${port}/live`);
+  const res = await new Promise<IncomingMessage>((ok, no) => { req.once("response", ok); req.once("error", no); });
+  req.on("error", () => {}); res.on("error", () => {});
+  res.setEncoding("utf8");
+  await new Promise<void>((ready) => res.on("data", (d) => {
+    buffer += d; const whole = buffer.split("\n\n"); buffer = whole.pop()!; // an event can arrive in pieces
+    for (const e of whole) if (e.startsWith("data: ")) events.push(JSON.parse(e.slice(6)));
+    ready(); // the server's first line says we are connected
+  }));
+  /** Every event of one type, once there are at least `n`. */
+  const wait = async (type: string, n: number, ms = 5000) => {
+    for (const end = Date.now() + ms; ; await sleep(5)) {
+      const found = events.filter((e) => e.type === type);
+      if (found.length >= n) return found;
+      if (Date.now() > end) throw new Error(`saw ${found.length} of ${n} "${type}" events`);
+    }
+  };
+  return { events, wait, close: () => req.destroy() };
+}
 
 type Relay = { type?: string; token?: string; last?: boolean };
 export async function dial(port: number, setup: object = {}, signature: string | null = sign(`wss://${HOST}/relay`)) {

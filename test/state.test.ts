@@ -21,8 +21,9 @@ test("loading an old Midnight Exchange file drops everything callers said", () =
 
 test("each whole song puts a tape on the caller's shelf, and an unfinished one doesn't", () => {
   const s = new Store(null), c = s.caller("+15550001");
-  const end = (tape: string) => s.saveProgress(c, { beat: "goodbye", stage: "", smallThing: "ramen", pieces: ["drums"], tape });
-  end("3f"); assert.deepEqual(c.tapes, []);
+  const end = (tape: string) => s.saveProgress(c, { beat: "goodbye", stage: "", smallThing: "ramen", pieces: ["drums", "bass", "melody"], tape });
+  s.saveProgress(c, { beat: "drift", stage: "", smallThing: "ramen", pieces: ["drums"], tape: "3f" });
+  assert.deepEqual([c.tapes, c.songProgress], [[], ["drums"]]);
   end("3f9a"); end("0000"); assert.deepEqual(c.tapes, ["3f9a", "0000"]);
   for (let n = 0; n < SHELF; n++) end("1111");
   assert.deepEqual(c.tapes, Array(SHELF).fill("1111"));

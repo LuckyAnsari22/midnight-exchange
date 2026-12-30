@@ -1,32 +1,26 @@
 // Whole calls on the real server: what ends up on the shelf, and what the screen is told.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { get } from "node:http";
 import { simServer, simulate } from "../scripts/sim-call.ts";
+import { watchLive } from "./helpers/harness.ts";
 import { arrange, isTape } from "../src/game/tape.ts";
 
 test("callers who play differently get different tapes, and the next call finds them on the shelf", async () => {
   const sim = await simServer();
-  const events: any[] = [], again = { from: "+15550009999" };
-  const live = get(`http://127.0.0.1:${sim.port}/live`, (res) => { res.setEncoding("utf8"); let buffer = "";
-    res.on("data", (d) => { buffer += d; const whole = buffer.split("\n\n"); buffer = whole.pop()!; for (const e of whole) if (e.startsWith("data: ")) events.push(JSON.parse(e.slice(6))); });
-    res.on("error", () => {}); });
-  live.on("error", () => {});
+  const again = { from: "+15550009999" }, live = await watchLive(sim.port);
   const shelves = () => Object.values<any>(sim.server.state().callers).map((c) => c.tapes as string[]).filter((t) => t.length);
-  const settle = () => new Promise((r) => setTimeout(r, 300));
+  /** The shelves, once `n` tapes are saved. A call is saved just after it ends. */
+  const saved = async (n: number) => { for (const end = Date.now() + 5000; shelves().flat().length < n && Date.now() < end; ) await new Promise((r) => setTimeout(r, 10)); return shelves(); };
   try {
-    await settle();
     await Promise.all([simulate("chatty", sim.port, again), simulate("silent", sim.port)]);
-    await settle();
-    const [a, b] = shelves().flat();
+    const [a, b] = (await saved(2)).flat();
     assert.ok(isTape(a) && isTape(b), `${a} ${b}`);
     assert.notDeepEqual(arrange(a), arrange(b));
-    assert.deepEqual(events.filter((e) => e.type === "tape").map((e) => e.tape).sort(), [a, b].sort());
-    assert.deepEqual(events.filter((e) => e.type === "room").map((e) => e.tapes), [0, 0]);
+    assert.deepEqual((await live.wait("tape", 2)).map((e) => e.tape).sort(), [a, b].sort());
+    assert.deepEqual((await live.wait("room", 2)).map((e) => e.tapes), [0, 0]);
 
     await simulate("chatty", sim.port, again);
-    await settle();
-    assert.equal(events.filter((e) => e.type === "room").at(-1).tapes, 1);
-    assert.deepEqual(shelves().map((t) => t.length).sort(), [1, 2]);
-  } finally { live.destroy(); await sim.stop(); }
+    assert.equal((await live.wait("room", 3)).at(-1).tapes, 1);
+    assert.deepEqual((await saved(3)).map((t) => t.length).sort(), [1, 2]);
+  } finally { live.close(); await sim.stop(); }
 });
