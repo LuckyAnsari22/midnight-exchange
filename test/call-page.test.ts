@@ -31,7 +31,7 @@ test("late or stray events can't change a call that isn't happening", async () =
   assert.equal(step(ended, { type: "problem", why: "call" }), ended, "an error after the goodbye isn't a failed call");
 });
 
-test("every reason the server gives has its own words, and none blames the caller", async () => {
+test("every reason the server gives has its own words", async () => {
   const { START, step, words } = await flow();
   const said = ["mic", "no_mic", "not_set_up", "caller_limit", "global_budget", "busy", "offline", "call"].map((why) => words(step(START, { type: "problem", why })).status);
   assert.equal(new Set(said).size, 8);

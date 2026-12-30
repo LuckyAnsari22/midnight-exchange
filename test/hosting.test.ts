@@ -31,19 +31,20 @@ test("a call that is cut by a restart is saved once, and Twilio is told to recon
   wss.on("connection", (ws) => handleCall(ws, store));
   await new Promise<void>((r) => http.listen(0, "127.0.0.1", r));
   const ws = new WebSocket(`ws://127.0.0.1:${(http.address() as AddressInfo).port}`);
-  await new Promise((r) => ws.on("open", r));
-  const first = new Promise((r) => ws.once("message", r));
-  ws.send(JSON.stringify({ type: "setup", sessionId: "VX-restart", from: "+15550001", connectionType: "initial" }));
-  await first;
-  assert.equal(callsInProgress(), 1);
-  let saves = 0; const save = store.saveProgress.bind(store);
-  store.saveProgress = (...a) => { saves++; save(...a); };
-  const closed = new Promise<number>((r) => ws.on("close", r));
-  handOverCalls();
-  assert.equal(await closed, 1012); // Twilio reconnects after 1012. After 1000 it would end the call.
-  await new Promise((r) => setTimeout(r, 50));
-  assert.deepEqual([saves, callsInProgress()], [1, 0]);
-  wss.close(); http.close();
+  try {
+    await new Promise((r) => ws.on("open", r));
+    const first = new Promise((r) => ws.once("message", r));
+    ws.send(JSON.stringify({ type: "setup", sessionId: "VX-restart", from: "+15550001", connectionType: "initial" }));
+    await first;
+    assert.equal(callsInProgress(), 1);
+    let saves = 0; const save = store.saveProgress.bind(store);
+    store.saveProgress = (...a) => { saves++; save(...a); };
+    const closed = new Promise<number>((r) => ws.on("close", r));
+    handOverCalls();
+    assert.equal(await closed, 1012); // Twilio reconnects after 1012. After 1000 it would end the call.
+    await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual([saves, callsInProgress()], [1, 0]);
+  } finally { handOverCalls(); ws.terminate(); wss.close(); http.close(); }
 });
 
 test("the health check is about whether calls would work, not just whether we are awake", async () => {
