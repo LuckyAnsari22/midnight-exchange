@@ -31,7 +31,7 @@ function stop(why) {
 async function play() {
   const mine = (ctx = new AudioContext());
   $("play").textContent = "Stop"; $("told").textContent = "Playing.";
-  await mine.resume();
+  try { await mine.resume(); } catch { if (ctx === mine) stop("The sound wouldn't start. Press Play to try again."); return; }
   if (ctx !== mine) return; // stopped while the sound was starting
   startedAt = schedule(mine, tape);
   draw();
