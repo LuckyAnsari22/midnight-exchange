@@ -8,7 +8,7 @@ import { admit, BUSY_LINE, CLOSED_LINE, FAILED_LINE } from "./store/limits.ts";
 import { hangup, relayTwiml, sayAndHangup } from "./call/twiml.ts";
 import { accessToken, browserKeys, callCode, identityOf, visitor } from "./call/browser.ts";
 import { validSignature, validRelaySignature } from "./call/signature.ts";
-import { callsInProgress, handleCall, handOverCalls } from "./call/session.ts";
+import { callsInProgress, expectCall, handleCall, handOverCalls, stopExpecting } from "./call/session.ts";
 import { audioProblems, clipFile, clipLengths, digest } from "./call/clips.ts";
 import { createStop } from "./stop.ts";
 import { watch } from "./live/hub.ts";
@@ -50,7 +50,7 @@ const xml = (res: ServerResponse, body: string) => { res.setHeader("content-type
 const leaving = createStop({ inProgress: callsInProgress, handOver: handOverCalls, seconds: config.drainSeconds, exit: () => process.exit(0) });
 for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => { console.log("stopping"); void leaving.stop(); });
 /** While we are stopping, the line counts as full. */
-const busy = () => (leaving.stopping() ? Infinity : callsInProgress());
+const busy = (callSid?: string) => (leaving.stopping() ? Infinity : callsInProgress(callSid));
 
 const http = createServer(async (req, res) => {
   const path = (req.url ?? "").split("?")[0];
@@ -93,7 +93,8 @@ const http = createServer(async (req, res) => {
     if (!params) { tooBig(res); return; }
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
     const caller = store.caller(params.From ?? "unknown");
-    const verdict = admit(store, caller.id, busy());
+    const verdict = admit(store, caller.id, busy(params.CallSid));
+    if (verdict.ok) expectCall(params.CallSid);
     xml(res, verdict.ok ? relayTwiml(callCode(params.From, params.code)) : sayAndHangup(verdict.reason === "busy" ? BUSY_LINE : CLOSED_LINE));
     return;
   }
@@ -111,6 +112,7 @@ const http = createServer(async (req, res) => {
     const params = await readForm(req);
     if (!params) { tooBig(res); return; }
     if (!signed(req, params)) { res.statusCode = 403; res.end("bad signature"); return; }
+    stopExpecting(params.CallSid);
     recordEnding(params.SessionStatus, params.ErrorCode);
     const failed = params.SessionStatus === "failed";
     if (failed) console.error("call failed:", /^\d{1,6}$/.test(params.ErrorCode ?? "") ? params.ErrorCode : "no code"); // never Twilio's text

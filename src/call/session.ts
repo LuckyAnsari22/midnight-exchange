@@ -20,11 +20,21 @@ const REPLAY_MS = 250;
 
 /** Calls in progress by Twilio sessionId, so a reconnect finds its call. In memory only. */
 const calls = new Map<string, Call>();
-export const callsInProgress = () => calls.size;
+/** Calls we have answered whose WebSocket hasn't arrived yet, by Twilio's CallSid, with when to stop expecting them. */
+const expected = new Map<string, number>();
+const EXPECT_MS = 15_000;
+/** Hold a place, or several people ringing in the same second would all get past the limit. */
+export const expectCall = (callSid: string | undefined, now = Date.now()) => { if (callSid) expected.set(callSid, now + EXPECT_MS); };
+export const stopExpecting = (callSid: string | undefined) => { if (callSid) expected.delete(callSid); };
+/** Calls happening now or about to. `except`: Twilio may ask twice about one call, which must not count against itself. */
+export const callsInProgress = (except?: string, now = Date.now()) => {
+  for (const [sid, until] of expected) if (until <= now) expected.delete(sid);
+  return calls.size + expected.size - (except && expected.has(except) ? 1 : 0);
+};
 /** Our server is stopping. Save every call, then close with 1012, which makes Twilio reconnect instead of hanging up. */
 export const handOverCalls = () => { for (const call of [...calls.values()]) call.handOver(); };
 
-type Setup = { sessionId?: string; from?: string; connectionType?: "initial" | "reconnect"; customParameters?: { code?: unknown } };
+type Setup = { sessionId?: string; callSid?: string; from?: string; connectionType?: "initial" | "reconnect"; customParameters?: { code?: unknown } };
 type Call = ReturnType<typeof startCall>;
 
 /** Handle one ConversationRelay WebSocket. A call may use several if the connection drops. */
@@ -36,7 +46,7 @@ export function handleCall(ws: WebSocket, store: Store) {
     if (m.type !== "setup") { call?.receive(m); return; }
     const known = m.connectionType === "reconnect" ? calls.get(m.sessionId) : undefined;
     if (known) { call = known; known.resume(ws); }
-    else call = startCall(ws, store, m);
+    else { stopExpecting(m.callSid); call = startCall(ws, store, m); }
   });
   ws.on("close", (code) => call?.disconnected(ws, code));
 }
