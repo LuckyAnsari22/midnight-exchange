@@ -1,7 +1,7 @@
 {
   "name": "one-line-at-a-time",
   "version": "0.1.0",
-  "description": "A phone call with a character whose head is too crowded to listen. Twilio Voice AI Hackathon, Track 2.",
+  "description": "Phone someone whose mind is too loud to hear you, and help her find a song she has lost. Twilio Voice AI Hackathon, Track 2.",
   "license": "MIT",
   "type": "module",
   "scripts": {
