@@ -24,6 +24,12 @@ test("the page follows a whole call, and ends with the caller's tape", async () 
   assert.deepEqual(run([{ type: "press" }], s), { ...START, phase: "starting" }, "a new call starts clean");
 });
 
+test("before the call, the page says what this is and what to do", async () => {
+  const { START, words, IDEA } = await flow();
+  for (const part of [/too loud to hear you/, /Say anything/, /song/]) assert.match(IDEA, part);
+  assert.ok(words(START).status.startsWith(IDEA));
+});
+
 test("late or stray events can't change a call that isn't happening", async () => {
   const { START, step } = await flow();
   for (const e of [{ type: "answered" }, { type: "hungup" }, live({ type: "song" }), { type: "nonsense" }]) assert.equal(step(START, e), START);
