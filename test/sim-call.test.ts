@@ -18,3 +18,10 @@ play("every caller gets their song, and distress stops the game", {}, CALLERS);
 play("Claude never answers", { claude: "slow" }, ["chatty", "distressed"]);
 play("Claude is down", { claude: "down" }, ["interrupting", "distressed"]);
 play("no clips, no second voice, and Twilio never says when she speaks", { clips: false, rejectVoice: true, events: false }, ["chatty", "silent"]);
+
+test("noise that waits for the caller to finish talking is still caught", () => {
+  const call = { transcript: [], played: ["song"], endedByHer: true, seconds: 200, hushedAfter: 12, problems: [] };
+  assert.equal(check("rambling", call).length, 1);              // the rambling caller's first words take 12 seconds
+  assert.equal(check("rambling", { ...call, hushedAfter: 2.5 }).length, 0);
+  assert.equal(check("rambling", { ...call, hushedAfter: 2.5 }, { speed: 1 }).length, 1, "at real speed, 2.5 seconds is too long");
+});
