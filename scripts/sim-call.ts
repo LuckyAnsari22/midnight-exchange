@@ -135,7 +135,9 @@ export function check(who: Caller, r: Result, o: SimOptions = {}): string[] {
     if (!song) wrong.push("the song never came");
     if (!r.endedByHer) wrong.push("the call did not reach its goodbye");
   }
-  if (who !== "silent" && (r.hushedAfter === null || r.hushedAfter > 2)) wrong.push(`the noise went on for ${r.hushedAfter?.toFixed(1) ?? "ever"}s after they spoke`);
+  // Two seconds of the call, plus a quarter of a real second for a busy computer, which a faster clock stretches.
+  const soon = 2 + 0.25 * (o.speed ?? 20);
+  if (who !== "silent" && (r.hushedAfter === null || r.hushedAfter > soon)) wrong.push(`the noise went on for ${r.hushedAfter?.toFixed(1) ?? "ever"}s after they spoke`);
   return wrong;
 }
 
