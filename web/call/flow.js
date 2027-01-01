@@ -47,8 +47,11 @@ export function words(s) {
   if (s.phase === "talking") return { button: "Hang up", busy: false, status: NEWS[s.news] ?? "You're connected." };
   if (s.phase === "ended") return { button: "Call her again", busy: false, status: s.tape ? "You left with your own version of the song." : "The call has ended." };
   if (s.phase === "problem") return { button: "Try again", busy: false, status: PROBLEMS[s.why] };
-  return { button: "Call her", busy: false, status: "Use a microphone. Headphones help." };
+  return { button: "Call her", busy: false, status: `${IDEA} It takes about four minutes. Headphones help.` };
 }
+
+/** The idea, for someone who has just arrived. */
+export const IDEA = "Her mind is too loud to hear you. Say anything, and the noise stops. Then help her find a song she has lost.";
 
 const NAMES = { drums: "drums", bass: "bass", melody: "melody" };
 /** The picture in words, for people who can't see it. */

@@ -3,7 +3,7 @@
 import { PALETTES } from "/board/palettes.js";
 import { paint } from "/board/stage.js";
 import { drawRoom, LANDSCAPE, PORTRAIT, W } from "/board/room.js";
-import { picture, START, step, words } from "/call/flow.js";
+import { IDEA, picture, START, step, words } from "/call/flow.js";
 
 const $ = (id) => document.getElementById(id);
 const page = document.documentElement; // innerWidth would grow with a canvas that is too wide, as after turning a phone
@@ -85,5 +85,5 @@ show();
 try {
   const { browser, phone } = await (await fetch("/call-info")).json();
   if (phone) { $("phone").hidden = false; $("number").textContent = phone; $("number").href = `tel:${phone}`; }
-  if (!browser) { $("call").hidden = true; note = phone ? "Call her from your phone." : "Calling from this page isn't set up yet."; show(); }
+  if (!browser) { $("call").hidden = true; note = `${IDEA} ${phone ? "Call her from your phone." : "Calling from this page isn't set up yet."}`; show(); }
 } catch { /* the button will explain if the server is really gone */ }
